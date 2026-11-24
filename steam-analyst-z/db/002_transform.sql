@@ -25,6 +25,9 @@ CREATE TABLE steam.games
     total_reviews      UInt32,
     rating             Nullable(Float32),  -- % de reviews positivas (bruto)
     score              Nullable(Float32),  -- nota ajustada pelo nº de reviews (fórmula do SteamDB)
+    -- receita estimada pelo método Boxleiter: donos ≈ reviews × 30 (o dataset não tem receita,
+    -- e o SteamSpy só dá faixas de donos, que empatam muitos jogos)
+    est_revenue        Float64,
     owners_min         UInt64,             -- 0 = sem dado do SteamSpy
     owners_max         UInt64,
     owners_mid         UInt64,
@@ -110,6 +113,8 @@ SELECT
     -- nota ajustada do SteamDB: puxa para 50% quem tem poucas reviews.
     -- 96 positivas / 0 negativas: 100% -> ~87%. CS2 (8,8 mi, 86,7%) continua ~86%
     if(pos + neg > 0, raw_rating - (raw_rating - 0.5) * pow(2, -log10(pos + neg + 1)), NULL) AS score,
+    -- jogos grátis ou sem preço conhecido: 0 (a receita deles vem de microtransações, fora do dataset)
+    if(is_free OR full_price = 0, 0, (pos + neg) * 30 * full_price) AS est_revenue,
     owners[1]                                                AS owners_min,
     owners[2]                                                AS owners_max,
     intDiv(owners[1] + owners[2], 2)                         AS owners_mid,

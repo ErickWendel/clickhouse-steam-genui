@@ -79,6 +79,13 @@ export const GameDetailView = ({ game }: { game: GameDetail }) => {
               (h) => `${fmt.number(h)} h`,
             )}
           />
+          {/* estimativa Boxleiter (reviews × 30 × preço); grátis não entra */}
+          {game.est_revenue > 0 && (
+            <Stat
+              label={`${t.game.revenue}*`}
+              value={fmt.usdCompact(game.est_revenue)}
+            />
+          )}
         </div>
         <div className="flex flex-wrap gap-1">
           {game.tags.map((tag) => (

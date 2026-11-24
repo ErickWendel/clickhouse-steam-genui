@@ -26,6 +26,7 @@ export type GameDetail = GameSummary & {
   playtime_hours: number;
   metacritic_score: number;
   achievements: number;
+  est_revenue: number;
   windows: boolean;
   mac: boolean;
   linux: boolean;
@@ -65,6 +66,53 @@ LIMIT {limit:UInt8}`;
 };
 
 // Ficha completa de um jogo (clique em um ponto do scatter ou em um card)
+const DETAIL_COLUMNS = `${SUMMARY_COLUMNS}, short_description, developers, publishers, peak_ccu,
+  playtime_hours, metacritic_score, achievements, est_revenue, windows, mac, linux`;
+
+type FindGameInput = {
+  name?: string;
+  sortBy?: GameField;
+  filters?: Filters;
+  signal?: AbortSignal;
+};
+
+// Um jogo só: pelo nome ("fale sobre Terraria") ou o 1º colocado de um critério
+// ("o jogo com maior receita"). No nome, o match exato vem antes; depois o mais popular.
+export const findGame = ({
+  name,
+  sortBy = "reviews",
+  filters,
+  signal,
+}: FindGameInput) => {
+  if (name) {
+    const { where, params } = buildWhere(filters, [
+      "positionCaseInsensitiveUTF8(name, {name:String}) > 0",
+    ]);
+    return runQuery<GameDetail>({
+      sql: `
+SELECT ${DETAIL_COLUMNS}
+FROM games
+${where}
+ORDER BY lower(name) = lower({name:String}) DESC, total_reviews DESC
+LIMIT 1`,
+      params: { ...params, name },
+      signal,
+    });
+  }
+
+  const { where, params } = buildWhere(filters, [GAME_FIELDS[sortBy].where]);
+  return runQuery<GameDetail>({
+    sql: `
+SELECT ${DETAIL_COLUMNS}
+FROM games
+${where}
+ORDER BY ${GAME_FIELDS[sortBy].sql} DESC, total_reviews DESC
+LIMIT 1`,
+    params,
+    signal,
+  });
+};
+
 export const getGame = ({
   appId,
   signal,
@@ -74,8 +122,7 @@ export const getGame = ({
 }) =>
   runQuery<GameDetail>({
     sql: `
-SELECT ${SUMMARY_COLUMNS}, short_description, developers, publishers, peak_ccu,
-  playtime_hours, metacritic_score, achievements, windows, mac, linux
+SELECT ${DETAIL_COLUMNS}
 FROM games
 WHERE app_id = {appId:UInt32}
 LIMIT 1`,

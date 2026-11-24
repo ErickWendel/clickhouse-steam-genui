@@ -3,6 +3,7 @@ import { compareScatterTool } from "./compare-scatter.ts";
 import { rankByTool } from "./rank-by.ts";
 import { createRunQueryTool } from "./run-query.ts";
 import { searchGamesTool } from "./search-games.ts";
+import { showGameTool } from "./show-game.ts";
 import { suggestNextStepsTool } from "./suggest-next-steps.ts";
 import { trendOverTimeTool } from "./trend-over-time.ts";
 
@@ -15,6 +16,7 @@ export const createTools = async () => {
     trend_over_time: trendOverTimeTool,
     compare_scatter: compareScatterTool,
     search_games: searchGamesTool,
+    show_game: showGameTool,
     list_tables: mcp.listTables,
     // estado novo a cada mensagem: o limite de falhas é por resposta
     run_query: createRunQueryTool(mcp.runQuery, { failures: 0 }),

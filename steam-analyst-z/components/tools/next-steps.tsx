@@ -1,6 +1,6 @@
 "use client";
 
-import { ThreadPrimitive } from "@assistant-ui/react";
+import { useAui } from "@assistant-ui/react";
 import { SparklesIcon } from "lucide-react";
 import { useState } from "react";
 import { useI18n } from "@/components/i18n/locale-provider";
@@ -13,20 +13,28 @@ const chip =
 // Clicar envia a pergunta como se o usuário tivesse digitado.
 export const NextSteps = ({ input }: { input: SuggestNextStepsInput }) => {
   const { t } = useI18n();
+  const aui = useAui();
   const [answered, setAnswered] = useState(false);
+
+  // estamos dentro de uma mensagem: thread().append() manda uma nova mensagem do
+  // usuário (o composer() daqui seria o de edição desta mensagem)
+  const send = (prompt: string) => aui.thread().append(prompt);
 
   return (
     <div className="my-3 space-y-3">
       {input.question && !answered && (
         <div className="bg-muted/40 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2">
           <p className="mr-auto text-sm">{input.question.text}</p>
-          <ThreadPrimitive.Suggestion
-            prompt={input.question.yesPrompt}
-            send
+          <button
+            type="button"
             className={`${chip} bg-primary text-primary-foreground hover:bg-primary/90 border-transparent`}
+            onClick={() => {
+              setAnswered(true);
+              send(input.question!.yesPrompt);
+            }}
           >
             {t.nextSteps.yes}
-          </ThreadPrimitive.Suggestion>
+          </button>
           <button
             type="button"
             className={chip}
@@ -42,14 +50,14 @@ export const NextSteps = ({ input }: { input: SuggestNextStepsInput }) => {
           <SparklesIcon className="size-3.5" /> {t.nextSteps.title}
         </span>
         {input.followUps.map((followUp) => (
-          <ThreadPrimitive.Suggestion
+          <button
             key={followUp.prompt}
-            prompt={followUp.prompt}
-            send
+            type="button"
             className={chip}
+            onClick={() => send(followUp.prompt)}
           >
             {followUp.label}
-          </ThreadPrimitive.Suggestion>
+          </button>
         ))}
       </div>
     </div>

@@ -8,6 +8,7 @@ import { RankChart } from "./charts/rank-chart";
 import { ScatterChart } from "./charts/scatter-chart";
 import { TrendChart } from "./charts/trend-chart";
 import { GameSearch } from "./games/game-search";
+import { GameShowcase } from "./games/game-showcase";
 import { NextSteps } from "./next-steps";
 import type { SuggestNextStepsInput } from "../../lib/tools/suggest-next-steps.ts";
 import { SqlResult } from "./sql/sql-result";
@@ -109,6 +110,11 @@ export const toolkit: Toolkit = {
     type: "backend",
     display: "standalone",
     render: render(GameSearch, "search_games"),
+  },
+  show_game: {
+    type: "backend",
+    display: "standalone",
+    render: render(GameShowcase, "show_game"),
   },
   run_query: {
     type: "backend",

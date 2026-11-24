@@ -9,10 +9,17 @@ export const createFormatters = (intl: string, freeLabel: string) => {
     style: "currency",
     currency: "USD",
   });
+  const usdCompact = new Intl.NumberFormat(intl, {
+    style: "currency",
+    currency: "USD",
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
 
   return {
     compact: (value: number) => compact.format(value),
     number: (value: number) => number.format(value),
+    usdCompact: (value: number) => usdCompact.format(value),
     // preço 0 sem ser grátis = fora de venda/sem dado -> "—"
     price: (price: number, isFree = false) =>
       isFree ? freeLabel : price > 0 ? usd.format(price) : "—",

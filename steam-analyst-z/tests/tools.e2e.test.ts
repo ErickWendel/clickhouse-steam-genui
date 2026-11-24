@@ -7,6 +7,7 @@ import {
 } from "../lib/tools/compare-scatter.ts";
 import { rankByInput, rankByTool } from "../lib/tools/rank-by.ts";
 import { searchGamesTool } from "../lib/tools/search-games.ts";
+import { showGameInput, showGameTool } from "../lib/tools/show-game.ts";
 import {
   trendOverTimeInput,
   trendOverTimeTool,
@@ -168,6 +169,59 @@ describe("Tools de generative UI (sem LLM)", () => {
         Object.keys((summary.value.games as object[])[0]).sort(),
         ["name", "price", "rating", "release_year"],
       );
+    });
+  });
+
+  describe("show_game: pergunta sobre UM jogo mostra só a ficha", () => {
+    it("exige name ou sortBy", () => {
+      assert.equal(showGameInput.safeParse({ title: "x" }).success, false);
+      assert.equal(
+        showGameInput.safeParse({ title: "x", name: "Terraria" }).success,
+        true,
+      );
+    });
+
+    it("pelo nome (sem diferenciar maiúsculas), preferindo o match exato", async () => {
+      const output = await run<{ game: { name: string; est_revenue: number } }>(
+        showGameTool,
+        { title: "t", name: "terraria" },
+      );
+      assert.equal(output.game.name, "Terraria");
+      assert.ok(output.game.est_revenue > 0, "jogo pago tem receita estimada");
+    });
+
+    it("sem nome: o 1º colocado do critério (maior receita estimada)", async () => {
+      const output = await run<{ game: { name: string; est_revenue: number } }>(
+        showGameTool,
+        { title: "t", sortBy: "revenue" },
+      );
+      const top = await run<{ rows: { value: number }[] }>(
+        rankByTool,
+        rankByInput.parse({
+          title: "t",
+          dimension: "game",
+          metric: "revenue",
+          limit: 2,
+        }),
+      );
+      assert.ok(
+        output.game.est_revenue > 1e9,
+        "o líder estimado passa de US$ 1 bi",
+      );
+      assert.ok(top.rows[0].value >= top.rows[1].value);
+    });
+
+    it("receita estimada não empata como as faixas de donos do SteamSpy", async () => {
+      const top = await run<{ rows: { value: number }[] }>(
+        rankByTool,
+        rankByInput.parse({
+          title: "t",
+          dimension: "game",
+          metric: "revenue",
+          limit: 10,
+        }),
+      );
+      assert.equal(new Set(top.rows.map((row) => row.value)).size, 10);
     });
   });
 });

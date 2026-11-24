@@ -110,11 +110,13 @@ export const SqlChart = ({
   // SQL livre não tem um drill-down pronto: o clique vira uma pergunta para o agente
   const askAgent = (value: unknown) => {
     if (value === undefined || value === null) return;
-    aui.composer().setText(t.sql.drillPrompt(title, spec.x, String(value)));
-    aui.composer().send();
+    // estamos dentro de uma mensagem: aui.composer() seria o compositor de EDIÇÃO dela.
+    // thread().append() envia uma nova mensagem do usuário na conversa
+    aui.thread().append(t.sql.drillPrompt(title, spec.x, String(value)));
   };
-  const onChartClick = (state: { activeLabel?: unknown } | null) =>
-    askAgent(state?.activeLabel);
+  // o índice do item clicado funciona igual em barras verticais e horizontais
+  const onChartClick = (state: { activeTooltipIndex?: unknown } | null) =>
+    askAgent(rows[Number(state?.activeTooltipIndex)]?.[spec.x]);
 
   // a legenda/tooltip do shadcn buscam o nome na config: séries (y) e, na pizza, cada fatia (x)
   const config: ChartConfig = Object.fromEntries([
@@ -151,12 +153,7 @@ export const SqlChart = ({
       </BarChart>
     ),
     "horizontal-bar": (
-      <BarChart
-        data={rows}
-        layout="vertical"
-        className="cursor-pointer"
-        onClick={onChartClick}
-      >
+      <BarChart data={rows} layout="vertical" className="cursor-pointer">
         <CartesianGrid horizontal={false} />
         <XAxis type="number" tickFormatter={formatCompact} />
         <YAxis
@@ -169,7 +166,14 @@ export const SqlChart = ({
         <ChartTooltip content={<ChartTooltipContent />} />
         {legend}
         {spec.y.map((col, i) => (
-          <Bar key={col} dataKey={col} fill={chartColor(i)} radius={4} />
+          <Bar
+            key={col}
+            dataKey={col}
+            fill={chartColor(i)}
+            radius={4}
+            // barras horizontais: o clique fica na própria barra
+            onClick={(entry) => askAgent((entry.payload as Row)[spec.x])}
+          />
         ))}
       </BarChart>
     ),

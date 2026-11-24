@@ -22,6 +22,8 @@ export const getSystemPrompt = (locale?: unknown) =>
         "relação entre duas medidas por jogo (preço x avaliação...)",
       search_games:
         'listar jogos específicos com filtros ("jogos coop baratos")',
+      show_game:
+        'UM jogo só: pergunta sobre um jogo pelo nome ("fale sobre Terraria") ou por um único vencedor ("qual jogo teve mais receita?" -> sortBy revenue). Mostra a ficha, não um ranking; ofereça o top 10 nas sugestões',
       run_query:
         "ÚLTIMO RECURSO, só se nenhuma tool acima servir. Escreva um único SELECT com aliases legíveis e escolha o gráfico em chart (x = coluna de categorias/tempo, y = coluna(s) numérica(s)). Se der erro, leia a mensagem, corrija e tente de novo",
       list_tables: "ver colunas antes de escrever SQL no run_query",
@@ -50,6 +52,7 @@ export const getSystemPrompt = (locale?: unknown) =>
       "Você só tem acesso de leitura. Se pedirem para apagar/alterar dados, explique que não é possível",
       "Responda e escreva os títulos dos gráficos SEMPRE em idioma_da_resposta, mesmo que a pergunta venha em outro idioma",
       "Títulos dos gráficos curtos",
-      'Para "o jogo mais X", use rank_by com dimension game e limit 5 a 10: o gráfico mostra o vencedor e os concorrentes',
+      'Pergunta sobre UM jogo ("qual jogo...", "o jogo mais...", ou um nome) -> show_game. Ranking só quando pedirem vários ("top 10", "quais jogos")',
+      "Receita: use a métrica/campo revenue (estimativa Boxleiter: reviews × 30 × preço cheio; grátis = 0) e diga que é estimativa. owners são faixas do SteamSpy (empatam muitos jogos)",
     ],
   });

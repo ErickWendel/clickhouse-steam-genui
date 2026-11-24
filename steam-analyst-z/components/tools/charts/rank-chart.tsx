@@ -45,6 +45,7 @@ export const RankChart = ({ output }: { output: RankOutput }) => {
   const drilldown = useDrilldown();
   const { t, fmt } = useI18n();
   const rows = output.rows.map((row, i) => ({ ...row, fill: chartColor(i) }));
+  const isHorizontal = output.variant === "horizontal-bar";
   // a legenda e o tooltip do shadcn buscam o nome de cada item na config:
   // na pizza, cada fatia (label) precisa de uma entrada própria
   const config: ChartConfig = {
@@ -93,15 +94,17 @@ export const RankChart = ({ output }: { output: RankOutput }) => {
             <ChartLegend content={<ChartLegendContent nameKey="label" />} />
           </PieChart>
         ) : (
-          // clique em qualquer ponto da coluna (não só na barra) seleciona o item
+          // barras verticais: clique em qualquer ponto da coluna seleciona o item.
+          // barras horizontais: o Recharts não informa o item no clique do gráfico,
+          // então o clique fica na própria barra (onClick do <Bar>)
           <BarChart
             data={rows}
-            layout={
-              output.variant === "horizontal-bar" ? "vertical" : "horizontal"
-            }
+            layout={isHorizontal ? "vertical" : "horizontal"}
             className="cursor-pointer"
-            onClick={(state) =>
-              onSelect(rows[Number(state?.activeTooltipIndex)])
+            onClick={
+              isHorizontal
+                ? undefined
+                : (state) => onSelect(rows[Number(state?.activeTooltipIndex)])
             }
           >
             <CartesianGrid
@@ -134,7 +137,15 @@ export const RankChart = ({ output }: { output: RankOutput }) => {
               </>
             )}
             <ChartTooltip content={<ChartTooltipContent />} />
-            <Bar dataKey="value" radius={4} />
+            <Bar
+              dataKey="value"
+              radius={4}
+              onClick={
+                isHorizontal
+                  ? (entry) => onSelect(entry.payload as Row)
+                  : undefined
+              }
+            />
           </BarChart>
         )}
       </ChartContainer>

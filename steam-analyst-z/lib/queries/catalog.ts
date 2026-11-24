@@ -16,6 +16,8 @@ const validPlaytime = `playtime_hours > 0 AND playtime_hours <= ${maxPlaytimeHou
 export const METRICS = {
   games: { label: "Jogos", sql: "count()" },
   owners: { label: "Donos estimados", sql: "sum(owners_mid)" },
+  // receita estimada (Boxleiter): reviews × 30 × preço cheio; grátis = 0
+  revenue: { label: "Receita estimada (US$)", sql: "sum(est_revenue)" },
   reviews: { label: "Reviews", sql: "sum(total_reviews)" },
   // nota ajustada (score): jogos com poucas reviews não dominam o ranking
   avg_rating: {
@@ -56,6 +58,11 @@ export const GAME_FIELDS = {
     label: "Donos estimados",
     sql: "owners_mid",
     where: "owners_mid > 0",
+  },
+  revenue: {
+    label: "Receita estimada (US$)",
+    sql: "est_revenue",
+    where: "est_revenue > 0",
   },
   reviews: {
     label: "Reviews",
