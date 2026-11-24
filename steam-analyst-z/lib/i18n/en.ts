@@ -112,30 +112,40 @@ export const en: Messages = {
   },
   suggestions: [
     {
-      title: "Which genres",
-      label: "have the most players?",
-      prompt: "Which genres have the most players?",
+      title: "Achievements vs playtime",
+      label: "do more achievements keep players longer?",
+      prompt:
+        "Do games with more achievements keep players longer? Correlate number of achievements with average playtime",
+    },
+    {
+      title: "Linux and Mac",
+      label: "do they affect ratings?",
+      prompt:
+        "Are games with Linux or Mac support better rated? Compare adjusted rating by platform over the years",
+    },
+    {
+      title: "Free to Play vs paid",
+      label: "how have they evolved since 2010?",
+      prompt:
+        "How have Free to Play releases evolved compared to paid games since 2010?",
+    },
+    {
+      title: "Most profitable publishers",
+      label: "with 10+ games",
+      prompt:
+        "Which publishers with at least 10 games have the highest average estimated revenue per game?",
+    },
+    {
+      title: "Best month",
+      label: "to launch an indie",
+      prompt:
+        "What's the best month to launch an indie game? Compare number of releases and average adjusted rating by month",
     },
     {
       title: "Full dashboard",
       label: "on RPGs in 3 charts",
       prompt:
-        "Build an RPG dashboard with 3 charts: releases per year, top 10 games by owners and price vs rating",
-    },
-    {
-      title: "Deep dive",
-      label: "into the Rogue-like tag",
-      prompt: "Do a deep dive into the Rogue-like tag",
-    },
-    {
-      title: "Is price worth it?",
-      label: "price vs rating",
-      prompt: "Is price worth quality? Compare price vs rating",
-    },
-    {
-      title: "Co-op games",
-      label: "well rated under US$ 10",
-      prompt: "Well-rated co-op games under US$ 10",
+        "Build an RPG dashboard with 3 charts: releases per year, top 10 games by estimated revenue and price vs rating",
     },
   ],
 };

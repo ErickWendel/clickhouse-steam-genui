@@ -113,30 +113,40 @@ export const es: Messages = {
   },
   suggestions: [
     {
-      title: "¿Qué géneros",
-      label: "tienen más jugadores?",
-      prompt: "¿Qué géneros tienen más jugadores?",
+      title: "Logros vs tiempo de juego",
+      label: "¿más logros enganchan más?",
+      prompt:
+        "¿Los juegos con más logros enganchan más al jugador? Correlaciona número de logros con tiempo medio de juego",
+    },
+    {
+      title: "Linux y Mac",
+      label: "¿influyen en la valoración?",
+      prompt:
+        "¿Los juegos con soporte para Linux o Mac están mejor valorados? Compara la valoración ajustada por plataforma a lo largo de los años",
+    },
+    {
+      title: "Free to Play vs de pago",
+      label: "¿cómo evolucionaron desde 2010?",
+      prompt:
+        "¿Cómo evolucionaron los lanzamientos Free to Play comparados con los de pago desde 2010?",
+    },
+    {
+      title: "Editoras más rentables",
+      label: "con 10+ juegos",
+      prompt:
+        "¿Qué editoras con al menos 10 juegos tienen los mayores ingresos estimados medios por juego?",
+    },
+    {
+      title: "Mejor mes",
+      label: "para lanzar un indie",
+      prompt:
+        "¿Cuál es el mejor mes para lanzar un juego indie? Compara número de lanzamientos y valoración ajustada media por mes",
     },
     {
       title: "Panel completo",
       label: "de RPG en 3 gráficos",
       prompt:
-        "Arma un panel sobre RPG con 3 gráficos: lanzamientos por año, top 10 juegos por propietarios y precio vs valoración",
-    },
-    {
-      title: "Radiografía",
-      label: "de la etiqueta Rogue-like",
-      prompt: "Haz una radiografía de la etiqueta Rogue-like",
-    },
-    {
-      title: "¿El precio vale la pena?",
-      label: "precio vs valoración",
-      prompt: "¿El precio vale la calidad? Compara precio vs valoración",
-    },
-    {
-      title: "Juegos cooperativos",
-      label: "bien valorados por menos de US$ 10",
-      prompt: "Juegos cooperativos bien valorados por menos de US$ 10",
+        "Arma un panel sobre RPG con 3 gráficos: lanzamientos por año, top 10 juegos por ingresos estimados y precio vs valoración",
     },
   ],
 };

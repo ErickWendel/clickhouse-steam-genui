@@ -111,30 +111,40 @@ export const ptBR = {
   },
   suggestions: [
     {
-      title: "Quais gêneros",
-      label: "têm mais jogadores?",
-      prompt: "Quais gêneros têm mais jogadores?",
+      title: "Conquistas x tempo de jogo",
+      label: "jogos com mais conquistas prendem mais?",
+      prompt:
+        "Jogos com mais conquistas prendem mais o jogador? Correlacione número de conquistas com tempo médio de jogo",
+    },
+    {
+      title: "Linux e Mac",
+      label: "influenciam a avaliação?",
+      prompt:
+        "Jogos com suporte a Linux ou Mac são mais bem avaliados? Compare a avaliação ajustada por plataforma ao longo dos anos",
+    },
+    {
+      title: "Free to Play vs pagos",
+      label: "como evoluíram desde 2010?",
+      prompt:
+        "Como evoluíram os lançamentos de jogos Free to Play comparados com os pagos desde 2010?",
+    },
+    {
+      title: "Publishers mais rentáveis",
+      label: "com 10+ jogos",
+      prompt:
+        "Quais publishers com pelo menos 10 jogos têm a maior receita estimada média por jogo?",
+    },
+    {
+      title: "Melhor mês",
+      label: "para lançar um indie",
+      prompt:
+        "Qual o melhor mês para lançar um jogo indie? Compare número de lançamentos e avaliação ajustada média por mês",
     },
     {
       title: "Painel completo",
       label: "de RPG em 3 gráficos",
       prompt:
-        "Monte um painel sobre RPG com 3 gráficos: lançamentos por ano, top 10 jogos por donos e preço x avaliação",
-    },
-    {
-      title: "Raio-x",
-      label: "da tag Rogue-like",
-      prompt: "Faça um raio-x da tag Rogue-like",
-    },
-    {
-      title: "Preço vale qualidade?",
-      label: "preço x avaliação",
-      prompt: "Preço vale qualidade? Compare preço x avaliação",
-    },
-    {
-      title: "Jogos coop",
-      label: "bem avaliados abaixo de US$ 10",
-      prompt: "Jogos coop bem avaliados abaixo de US$ 10",
+        "Monte um painel sobre RPG com 3 gráficos: lançamentos por ano, top 10 jogos por receita estimada e preço x avaliação",
     },
   ],
 };
