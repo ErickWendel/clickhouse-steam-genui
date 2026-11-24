@@ -118,16 +118,16 @@ export const en: Messages = {
         "Do games with more achievements keep players longer? Correlate number of achievements with average playtime",
     },
     {
-      title: "Linux and Mac",
-      label: "do they affect ratings?",
+      title: "Tags that go together",
+      label: "what pairs with roguelike?",
       prompt:
-        "Are games with Linux or Mac support better rated? Compare adjusted rating by platform over the years",
+        "Which tags show up most often together with roguelike? And which of those combinations has the highest estimated revenue?",
     },
     {
-      title: "Free to Play vs paid",
-      label: "how have they evolved since 2010?",
+      title: "Veterans vs newcomers",
+      label: "do older publishers make better games?",
       prompt:
-        "How have Free to Play releases evolved compared to paid games since 2010?",
+        "Do veteran publishers (first game before 2010) make better games than newcomers? Compare average adjusted rating and estimated revenue",
     },
     {
       title: "Most profitable publishers",

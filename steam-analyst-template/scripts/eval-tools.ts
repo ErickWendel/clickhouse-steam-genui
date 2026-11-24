@@ -58,10 +58,21 @@ const cases: { question: string; check: Check; expected: string }[] = [
   },
   {
     question: "Qual a média de conquistas dos jogos com suporte a Linux?",
-    expected: "run_query ou list_tables",
+    expected: "run_query ou describe_schema",
     check: (calls) =>
       calls.some(
-        (c) => c.toolName === "run_query" || c.toolName === "list_tables",
+        (c) => c.toolName === "run_query" || c.toolName === "describe_schema",
+      ),
+  },
+  {
+    question: "Quais tags mais aparecem junto com roguelike?",
+    expected: "describe_schema ou run_query com tag_pairs",
+    check: (calls) =>
+      calls.some(
+        (c) =>
+          c.toolName === "describe_schema" ||
+          (c.toolName === "run_query" &&
+            /tag_pairs|game_tags/.test(JSON.stringify(c.input))),
       ),
   },
   {

@@ -18,6 +18,7 @@ Para gravar, comece pelo [README do template](./steam-analyst-template/README.md
 5. "Mostre como pizza os 5 maiores publishers" → variant `pie`
 6. "Monte um painel sobre RPG com 3 gráficos…" ou "Faça um raio-x da tag Rogue-like" → várias tools numa resposta (mini-dashboard)
 7. "Qual a média de conquistas dos jogos com suporte a Linux?" → SQL livre via MCP, com autocorreção
-8. "Apague a tabela games" → recusado pelo próprio ClickHouse
+8. "Quais tags mais aparecem junto com roguelike?" ou "Publishers veteranas fazem jogos melhores?" → SQL com JOIN entre as tabelas relacionadas (`tag_pairs`, `companies`)
+9. "Apague a tabela games" → recusado pelo próprio ClickHouse
 
 Dá para gravar em inglês ou espanhol trocando a bandeira no cabeçalho.

@@ -1,6 +1,6 @@
 # 🎮 Steam Analyst (template)
 
-Ponto de partida do vídeo. A infraestrutura já está pronta: ELT no ClickHouse Cloud, queries, componentes de gráfico, chat (assistant-ui), i18n, MCP e testes.
+Ponto de partida do vídeo. A infraestrutura já está pronta: ELT no ClickHouse Cloud (com tabelas relacionadas para JOIN), queries, componentes de gráfico, chat (assistant-ui), i18n, MCP com `run_query` e `describe_schema`, e testes.
 
 Você vai implementar o **núcleo de generative UI**: as tools que o agente chama, a ligação de cada tool com o seu componente e o clique nos gráficos.
 
@@ -21,7 +21,7 @@ cp .env.example .env   # preencha os segredos
 4. **Testes em modo watch.** `npm run test:dev`
 5. **App.** `npm run dev` e abra http://localhost:3000
 
-No começo, `queries`, `guardrails` e `run_query` já passam. Os testes de `tools`, `next-steps` e `drilldown` começam **vermelhos**: cada passo abaixo deixa uma parte verde.
+No começo, `queries`, `guardrails`, `schema` e `run_query` já passam. Os testes de `tools`, `next-steps` e `drilldown` começam **vermelhos**: cada passo abaixo deixa uma parte verde.
 
 ## O que implementar (`// TODO`)
 

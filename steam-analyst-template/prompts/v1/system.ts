@@ -8,7 +8,7 @@ export const getSystemPrompt = (locale?: unknown) =>
     // o usuário escolhe o idioma na interface (bandeira no cabeçalho)
     idioma_da_resposta: getMessages(locale).meta.modelLanguage,
     data_atual: new Date().toISOString().slice(0, 10),
-    contexto: `Você tem acesso a um banco ClickHouse com ~120 mil jogos da Steam (tabela "${config.clickhouse.database}.games").`,
+    contexto: `Você tem acesso a um banco ClickHouse ("${config.clickhouse.database}") com ~140 mil jogos da Steam: a tabela larga games (um jogo por linha) e tabelas relacionadas para JOIN (game_tags, game_packages, companies, tag_pairs).`,
     tarefas: [
       "Responder perguntas sobre jogos da Steam SEMPRE com uma visualização (chame uma tool)",
       'Para pedidos amplos como "raio-x" ou "panorama", chame VÁRIAS tools na mesma resposta (ex: trend_over_time + rank_by + compare_scatter)',
@@ -25,8 +25,9 @@ export const getSystemPrompt = (locale?: unknown) =>
       show_game:
         'UM jogo só: pergunta sobre um jogo pelo nome ("fale sobre Terraria") ou por um único vencedor ("qual jogo teve mais receita?" -> sortBy revenue). Mostra a ficha, não um ranking; ofereça o top 10 nas sugestões',
       run_query:
-        "ÚLTIMO RECURSO, só se nenhuma tool acima servir. Escreva um único SELECT com aliases legíveis e escolha o gráfico em chart (x = coluna de categorias/tempo, y = coluna(s) numérica(s)). Se der erro, leia a mensagem, corrija e tente de novo",
-      list_tables: "ver colunas antes de escrever SQL no run_query",
+        "quando nenhuma tool acima servir: perguntas que cruzam tabelas (votos de tags, combinações de tags, empresas veteranas/estreantes, edições/pacotes) ou recortes que as tools não têm. Escreva um único SELECT (JOIN permitido) com aliases legíveis e escolha o gráfico em chart (x = coluna de categorias/tempo, y = coluna(s) numérica(s)). Se der erro, leia a mensagem, corrija e tente de novo",
+      describe_schema:
+        "SEMPRE antes do primeiro run_query da conversa: tabelas, colunas, chaves de JOIN e regras de SQL do ClickHouse",
       suggest_next_steps:
         "SEMPRE por último, depois do seu comentário: 2-3 correlações interessantes sobre o resultado (outra métrica, outro recorte, evolução no tempo, comparação) e, quando fizer sentido, uma pergunta de sim/não",
     },
@@ -34,6 +35,8 @@ export const getSystemPrompt = (locale?: unknown) =>
       generos:
         "Action, Indie, Adventure, Casual, RPG, Strategy, Simulation, Sports, Racing, Free To Play...",
       tags: "tags da comunidade: Rogue-like, Rogue-lite, Pixel Graphics, Open World, Co-op, Souls-like, Metroidvania...",
+      tabelas_relacionadas:
+        "game_tags: votos da comunidade por tag (rank 1 = tag que mais define o jogo); tag_pairs: tags que aparecem juntas (já agregada); companies: uma linha por empresa (first_year, developed, published); game_packages: opções de compra/edições",
       colunas_array:
         "genres, tags, categories, publishers, developers e languages são Array(String): no SQL use has(publishers, 'Ubisoft') para filtrar e arrayJoin(publishers) para agrupar",
       evolucao_por_grupo:

@@ -29,7 +29,9 @@ export const sqlChartSchema = z
       .array(z.string())
       .min(1)
       .max(3)
-      .describe("Coluna(s) numérica(s) a desenhar. No scatter, a 2ª medida"),
+      .describe(
+        "Coluna(s) numérica(s) a desenhar. No scatter, a 2ª medida. Só junte colunas da mesma escala (nota 0-1 e receita em milhões no mesmo eixo apagam a nota): na dúvida, uma coluna só e comente a outra no texto",
+      ),
     series: z
       .string()
       .optional()
@@ -97,7 +99,7 @@ export const createRunQueryTool = (
   state: SqlState = { failures: 0 },
 ) =>
   tool({
-    description: `Executa um SELECT no ClickHouse (banco "${config.clickhouse.database}", tabela "games") via MCP oficial. Use só quando nenhuma outra tool responder a pergunta. Consulte list_tables antes se não tiver certeza das colunas. Sempre escolha como visualizar em chart.`,
+    description: `Executa um SELECT no ClickHouse (banco "${config.clickhouse.database}") via MCP oficial. Pode usar JOIN entre games, game_tags, game_packages, companies e tag_pairs. Use quando nenhuma outra tool responder a pergunta. Chame describe_schema antes para ver colunas e chaves de JOIN. Sempre escolha como visualizar em chart.`,
     inputSchema: runQueryInput,
     execute: async (
       { query, title, chart },
@@ -152,7 +154,7 @@ export const createRunQueryTool = (
       }
       return {
         type: "text",
-        value: `Erro do ClickHouse (tentativa ${output.attempt} de ${config.llm.maxSqlFailures}): ${output.error}\nCorrija o SQL. Se o erro for de coluna, chame list_tables para ver o schema.`,
+        value: `Erro do ClickHouse (tentativa ${output.attempt} de ${config.llm.maxSqlFailures}): ${output.error}\nCorrija o SQL. Se o erro for de coluna ou tabela, chame describe_schema.`,
       };
     },
   });

@@ -1,5 +1,6 @@
 import { getClickHouseMcpTools } from "../mcp/clickhouse-mcp.ts";
 import { compareScatterTool } from "./compare-scatter.ts";
+import { describeSchemaTool } from "./describe-schema.ts";
 import { rankByTool } from "./rank-by.ts";
 import { createRunQueryTool } from "./run-query.ts";
 import { searchGamesTool } from "./search-games.ts";
@@ -17,7 +18,8 @@ export const createTools = async () => {
     compare_scatter: compareScatterTool,
     search_games: searchGamesTool,
     show_game: showGameTool,
-    list_tables: mcp.listTables,
+    // schema + chaves de JOIN, lido dos COMMENTs do próprio ClickHouse
+    describe_schema: describeSchemaTool,
     // estado novo a cada mensagem: o limite de falhas é por resposta
     run_query: createRunQueryTool(mcp.runQuery, { failures: 0 }),
     // botões de próximos passos + pergunta de sim/não (sempre por último)

@@ -67,5 +67,8 @@ console.log(
 console.log("🧪 db/002_transform.sql (limpeza em SQL)");
 await runSqlFile(client, "db/002_transform.sql");
 
+console.log("🔗 db/004_relations.sql (tabelas para JOIN)");
+await runSqlFile(client, "db/004_relations.sql");
+
 await printTableStats(client);
 await client.close();

@@ -119,16 +119,16 @@ export const es: Messages = {
         "¿Los juegos con más logros enganchan más al jugador? Correlaciona número de logros con tiempo medio de juego",
     },
     {
-      title: "Linux y Mac",
-      label: "¿influyen en la valoración?",
+      title: "Tags que combinan",
+      label: "¿qué va junto con roguelike?",
       prompt:
-        "¿Los juegos con soporte para Linux o Mac están mejor valorados? Compara la valoración ajustada por plataforma a lo largo de los años",
+        "¿Qué tags aparecen más junto con roguelike? ¿Y cuál de esas combinaciones tiene el mayor ingreso estimado?",
     },
     {
-      title: "Free to Play vs de pago",
-      label: "¿cómo evolucionaron desde 2010?",
+      title: "Veteranas vs nuevas",
+      label: "¿las editoras antiguas hacen mejores juegos?",
       prompt:
-        "¿Cómo evolucionaron los lanzamientos Free to Play comparados con los de pago desde 2010?",
+        "¿Las editoras veteranas (primer juego antes de 2010) hacen mejores juegos que las nuevas? Compara la valoración ajustada y el ingreso estimado medio",
     },
     {
       title: "Editoras más rentables",

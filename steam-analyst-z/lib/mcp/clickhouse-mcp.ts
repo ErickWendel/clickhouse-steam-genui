@@ -42,11 +42,12 @@ const getClient = () => {
 
 export const getClickHouseMcpTools = async () => {
   const tools = await (await getClient()).tools();
-  const { run_query, list_tables } = tools;
-  if (!run_query || !list_tables) {
+  // do MCP usamos só o run_query; o schema vem da nossa describe_schema (com as chaves de JOIN)
+  const { run_query } = tools;
+  if (!run_query) {
     throw new Error(
-      `MCP do ClickHouse não expôs run_query/list_tables (recebido: ${Object.keys(tools).join(", ")})`,
+      `MCP do ClickHouse não expôs run_query (recebido: ${Object.keys(tools).join(", ")})`,
     );
   }
-  return { runQuery: run_query, listTables: list_tables };
+  return { runQuery: run_query };
 };

@@ -1,16 +1,19 @@
 -- ELT: toda a limpeza acontece aqui, dentro do ClickHouse.
 -- Recria a tabela limpa a partir de games_raw (rodar de novo = reconstruir, sem reingerir)
+-- Os COMMENTs ficam no próprio banco: a tool describe_schema lê de system.columns
+DROP VIEW IF EXISTS steam.tag_pairs_mv;
+DROP TABLE IF EXISTS steam.tag_pairs;
 DROP TABLE IF EXISTS steam.games;
 
 CREATE TABLE steam.games
 (
-    app_id             UInt32,
+    app_id             UInt32 COMMENT 'id do jogo na Steam (chave de todas as tabelas)',
     name               String,
     release_date       Date,
     release_year       UInt16,
-    price              Float32,  -- preço cheio (sem o desconto do dia da coleta)
-    price_current      Float32,  -- preço no dia da coleta
-    discount           UInt8,    -- % de desconto no dia da coleta
+    price              Float32 COMMENT 'preço cheio em US$ (sem o desconto do dia da coleta)',
+    price_current      Float32 COMMENT 'preço no dia da coleta',
+    discount           UInt8 COMMENT '% de desconto no dia da coleta',
     is_free            Bool,
     required_age       UInt8,
     short_description  String,
@@ -18,28 +21,27 @@ CREATE TABLE steam.games
     windows            Bool,
     mac                Bool,
     linux              Bool,
-    platforms          Array(LowCardinality(String)),
-    metacritic_score   UInt8,
+    platforms          Array(LowCardinality(String)) COMMENT 'Windows/Mac/Linux',
+    metacritic_score   UInt8 COMMENT '0 = sem nota',
     positive           UInt32,
     negative           UInt32,
     total_reviews      UInt32,
-    rating             Nullable(Float32),  -- % de reviews positivas (bruto)
-    score              Nullable(Float32),  -- nota ajustada pelo nº de reviews (fórmula do SteamDB)
-    -- receita estimada pelo método Boxleiter: donos ≈ reviews × 30 (o dataset não tem receita,
-    -- e o SteamSpy só dá faixas de donos, que empatam muitos jogos)
-    est_revenue        Float64,
-    owners_min         UInt64,             -- 0 = sem dado do SteamSpy
+    rating             Nullable(Float32) COMMENT '% de reviews positivas (bruto)',
+    score              Nullable(Float32) COMMENT 'nota ajustada pelo nº de reviews (SteamDB); use para rankings de avaliação',
+    -- o dataset não tem receita e o SteamSpy só dá faixas de donos, que empatam muitos jogos
+    est_revenue        Float64 COMMENT 'receita estimada (Boxleiter: reviews × 30 × preço cheio); grátis = 0',
+    owners_min         UInt64 COMMENT 'faixa de donos do SteamSpy; 0 = sem dado',
     owners_max         UInt64,
     owners_mid         UInt64,
-    peak_ccu           UInt32,             -- 0 = sem dado (o SteamSpy não mede todos os jogos)
+    peak_ccu           UInt32 COMMENT 'pico de jogadores simultâneos; 0 = sem dado',
     achievements       UInt32,
     recommendations    UInt32,
-    playtime_hours     Float32,            -- mediana; 0 = sem dado
-    developers         Array(String),
-    publishers         Array(String),
+    playtime_hours     Float32 COMMENT 'mediana de horas jogadas; 0 = sem dado',
+    developers         Array(String) COMMENT 'join com companies.name via arrayJoin',
+    publishers         Array(String) COMMENT 'join com companies.name via arrayJoin',
     genres             Array(LowCardinality(String)),
     categories         Array(LowCardinality(String)),
-    tags               Array(LowCardinality(String)),
+    tags               Array(LowCardinality(String)) COMMENT 'só os nomes; votos em game_tags',
     languages          Array(LowCardinality(String)),
 
     -- índices de "pulo": ajudam filtros como has(genres, 'RPG')
@@ -47,7 +49,36 @@ CREATE TABLE steam.games
     INDEX idx_tags   tags   TYPE bloom_filter GRANULARITY 4
 )
 ENGINE = MergeTree
-ORDER BY (release_year, app_id);
+ORDER BY (release_year, app_id)
+COMMENT 'um jogo por linha (tabela larga, desnormalizada)';
+
+-- Pares de tags que aparecem juntas no mesmo jogo ("o que combina com Roguelike?").
+-- A materialized view é um gatilho de INSERT: cada lote gravado em games gera os pares
+-- e o SummingMergeTree soma as linhas com a mesma chave em segundo plano
+CREATE TABLE steam.tag_pairs
+(
+    tag_a    LowCardinality(String) COMMENT 'filtre por aqui: cada par aparece nas duas direções (a, b) e (b, a)',
+    tag_b    LowCardinality(String),
+    games    UInt64 COMMENT 'jogos com as duas tags',
+    reviews  UInt64 COMMENT 'soma de total_reviews desses jogos',
+    revenue  Float64 COMMENT 'soma de est_revenue desses jogos'
+)
+ENGINE = SummingMergeTree
+ORDER BY (tag_a, tag_b)
+COMMENT 'co-ocorrência de tags (materialized view sobre games). Ex: WHERE tag_a = ''Rogue-like'' GROUP BY tag_b ORDER BY sum(games) DESC. Sempre sum() com GROUP BY: linhas ainda não somadas podem se repetir';
+
+CREATE MATERIALIZED VIEW steam.tag_pairs_mv TO steam.tag_pairs AS
+SELECT
+    pair.1               AS tag_a,
+    pair.2               AS tag_b,
+    1                    AS games,
+    total_reviews        AS reviews,
+    est_revenue          AS revenue
+FROM steam.games
+-- todas as combinações de 2 tags do jogo, nas duas direções:
+-- assim "o que combina com X?" é só WHERE tag_a = 'X'
+ARRAY JOIN arrayFilter(p -> p.1 != p.2,
+                       arrayFlatten(arrayMap(a -> arrayMap(b -> (a, b), tags), tags))) AS pair;
 
 INSERT INTO steam.games
 WITH
@@ -134,3 +165,4 @@ FROM steam.games_raw
 WHERE name != '' AND release_year >= 1997 AND notEmpty(developers) AND release_date <= today();
 
 OPTIMIZE TABLE steam.games FINAL;
+OPTIMIZE TABLE steam.tag_pairs FINAL;
