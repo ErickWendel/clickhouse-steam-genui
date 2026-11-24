@@ -1,0 +1,141 @@
+"use client";
+
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import { useI18n } from "@/components/i18n/locale-provider";
+import { DrilldownPanel } from "../drilldown/drilldown-panel";
+import { useDrilldown } from "../drilldown/use-drilldown";
+import { chartColor, shortLabel } from "../format";
+import { ToolCard } from "../tool-card";
+import type { Filters, RankOutput } from "../types";
+
+type Row = RankOutput["rows"][number];
+
+// barra clicada -> filtro equivalente para buscar os jogos daquele grupo
+const toFilters = (
+  dimension: RankOutput["dimension"],
+  label: string,
+  base: Filters,
+): Filters =>
+  dimension === "year"
+    ? { ...base, yearFrom: Number(label), yearTo: Number(label) }
+    : { ...base, [dimension]: label };
+
+export const RankChart = ({ output }: { output: RankOutput }) => {
+  const drilldown = useDrilldown();
+  const { t, fmt } = useI18n();
+  const config = {
+    value: { label: t.metrics[output.metric], color: chartColor(0) },
+  };
+  const rows = output.rows.map((row, i) => ({ ...row, fill: chartColor(i) }));
+
+  const onSelect = (row: Row | undefined) => {
+    if (!row) return;
+    // barra de jogo -> ficha do jogo; barra de grupo (gênero, tag...) -> jogos daquele grupo
+    if (output.dimension === "game" && row.app_id)
+      return drilldown.open(row.label, { kind: "game", appId: row.app_id });
+    const filters = toFilters(output.dimension, row.label, output.filters);
+    drilldown.open(
+      `${t.card.topGames} · ${t.dimensions[output.dimension]}: ${row.label}`,
+      { kind: "games", filters },
+    );
+  };
+
+  return (
+    <ToolCard
+      title={output.title}
+      badge={output.variant}
+      stats={output.stats}
+      sql={output.sql}
+      params={output.params}
+    >
+      <ChartContainer config={config} className="aspect-auto h-80 w-full">
+        {output.variant === "pie" ? (
+          <PieChart>
+            <ChartTooltip content={<ChartTooltipContent nameKey="label" />} />
+            <Pie
+              data={rows}
+              dataKey="value"
+              nameKey="label"
+              innerRadius={60}
+              className="cursor-pointer"
+              onClick={(entry) => onSelect(entry.payload as Row)}
+            >
+              {rows.map((row) => (
+                <Cell key={row.label} fill={row.fill} />
+              ))}
+            </Pie>
+            <ChartLegend content={<ChartLegendContent nameKey="label" />} />
+          </PieChart>
+        ) : (
+          // clique em qualquer ponto da coluna (não só na barra) seleciona o item
+          <BarChart
+            data={rows}
+            layout={
+              output.variant === "horizontal-bar" ? "vertical" : "horizontal"
+            }
+            className="cursor-pointer"
+            onClick={(state) =>
+              onSelect(rows[Number(state?.activeTooltipIndex)])
+            }
+          >
+            <CartesianGrid
+              vertical={output.variant === "horizontal-bar"}
+              horizontal={output.variant !== "horizontal-bar"}
+            />
+            {output.variant === "horizontal-bar" ? (
+              <>
+                <XAxis type="number" tickFormatter={fmt.compact} />
+                <YAxis
+                  type="category"
+                  dataKey="label"
+                  width={150}
+                  tickLine={false}
+                  tickFormatter={shortLabel}
+                />
+              </>
+            ) : (
+              <>
+                <XAxis
+                  dataKey="label"
+                  tickLine={false}
+                  interval={0}
+                  angle={-30}
+                  textAnchor="end"
+                  height={80}
+                  tickFormatter={shortLabel}
+                />
+                <YAxis tickFormatter={fmt.compact} />
+              </>
+            )}
+            <ChartTooltip content={<ChartTooltipContent />} />
+            <Bar dataKey="value" radius={4} />
+          </BarChart>
+        )}
+      </ChartContainer>
+      <p className="text-muted-foreground mt-1 text-xs">
+        {output.dimension === "game"
+          ? t.card.clickBarGame
+          : output.variant === "pie"
+            ? t.card.clickSlice
+            : t.card.clickBar}
+      </p>
+      <DrilldownPanel drilldown={drilldown} />
+    </ToolCard>
+  );
+};
