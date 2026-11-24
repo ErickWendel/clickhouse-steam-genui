@@ -13,7 +13,7 @@ export const trendOverTimeInput = z
       .describe("Título curto do gráfico, no idioma da resposta"),
     metric: z.enum(metricKeys),
     seriesBy: z
-      .enum(["genre", "tag", "category", "publisher", "developer"])
+      .enum(["genre", "tag", "category", "publisher", "developer", "platform"])
       .optional()
       .describe(
         "Quebra em uma linha por gênero/tag... Omita para uma linha só",

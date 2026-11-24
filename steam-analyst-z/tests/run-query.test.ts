@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Tool } from "ai";
 import {
+  cleanError,
   createRunQueryTool,
   runQueryInput,
   type RunQueryOutput,
@@ -86,5 +87,13 @@ describe("run_query: SQL via MCP com gráfico escolhido pelo modelo (sem LLM)", 
     const gaveUp = await run(tool, "SELECT 1");
     assert.equal(!gaveUp.ok && gaveUp.gaveUp, true);
     assert.equal(mcp.calls.length, 3, "a 4ª tentativa nem chega ao banco");
+  });
+
+  it("tira host e versão do erro antes de mostrar na tela e mandar ao modelo", () => {
+    const raw =
+      "Code: 47. DB::Exception: Unknown identifier `publisher`. Maybe you meant: ['publishers']. (UNKNOWN_IDENTIFIER) (version 26.6.1.2455 (official build)) (for url https://abc123.eastus2.azure.clickhouse.cloud:8443)";
+    const cleaned = cleanError(raw);
+    assert.match(cleaned, /Maybe you meant: \['publishers'\]/);
+    assert.doesNotMatch(cleaned, /clickhouse\.cloud|abc123|version 26/);
   });
 });

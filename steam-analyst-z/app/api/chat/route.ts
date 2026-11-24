@@ -5,6 +5,7 @@ import {
   type UIMessage,
 } from "ai";
 import { config } from "../../../config.ts";
+import { finishedWithSuggestions } from "../../../lib/agent/stop-conditions.ts";
 import { getModel } from "../../../lib/llm.ts";
 import { createTools } from "../../../lib/tools/index.ts";
 import { getSystemPrompt } from "../../../prompts/v1/system.ts";
@@ -33,7 +34,8 @@ export async function POST(req: Request) {
     tools,
     temperature: config.llm.temperature,
     // o loop do agente: erro no SQL volta para o modelo, que corrige e tenta de novo
-    stopWhen: stepCountIs(config.llm.maxSteps),
+    // para no limite de passos OU quando já comentou e sugeriu os próximos passos
+    stopWhen: [stepCountIs(config.llm.maxSteps), finishedWithSuggestions],
     // botão cancelar no navegador -> req.signal -> LLM, tools e queries no ClickHouse
     abortSignal: req.signal,
   });

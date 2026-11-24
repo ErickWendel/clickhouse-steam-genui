@@ -55,7 +55,11 @@ export const es: Messages = {
     scatterHint:
       "Muestra hecha en la base · haz clic en un punto para ver el juego",
   },
+  nextSteps: { title: "Explora también", yes: "Sí", no: "No" },
   sql: {
+    clickToAsk: "Haz clic en un elemento para pedir detalles al agente",
+    drillPrompt: (title: string, column: string, value: string) =>
+      `Detalla "${value}" (${column}) del resultado "${title}": ¿qué juegos están detrás de este número?`,
     viaMcp: "SQL vía MCP",
     fixedOnAttempt: (n: number) => `corregido en el intento ${n}`,
     attemptFailed: (n: number) => `El intento ${n} falló`,
@@ -77,7 +81,7 @@ export const es: Messages = {
     games: "Juegos",
     owners: "Propietarios estimados",
     reviews: "Reseñas",
-    avg_rating: "Valoración media (%)",
+    avg_rating: "Valoración ajustada media (%)",
     avg_price: "Precio medio (US$)",
     avg_playtime: "Tiempo de juego medio (h)",
     peak_ccu: "Pico de jugadores simultáneos",
@@ -89,11 +93,12 @@ export const es: Messages = {
     publisher: "Editora",
     developer: "Desarrolladora",
     year: "Año",
+    platform: "Plataforma",
     game: "Juego",
   },
   fields: {
     price: "Precio (US$)",
-    rating: "Valoración (%)",
+    rating: "Valoración ajustada (%)",
     owners: "Propietarios estimados",
     reviews: "Reseñas",
     playtime: "Tiempo de juego (h)",

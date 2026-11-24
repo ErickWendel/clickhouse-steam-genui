@@ -13,8 +13,12 @@ export const createFormatters = (intl: string, freeLabel: string) => {
   return {
     compact: (value: number) => compact.format(value),
     number: (value: number) => number.format(value),
+    // preço 0 sem ser grátis = fora de venda/sem dado -> "—"
     price: (price: number, isFree = false) =>
-      isFree || price === 0 ? freeLabel : usd.format(price),
+      isFree ? freeLabel : price > 0 ? usd.format(price) : "—",
+    // 0 no SteamSpy = sem dado (não é zero de verdade)
+    orUnknown: (value: number, format: (n: number) => string) =>
+      value > 0 ? format(value) : "—",
     bytes: (bytes: number) => {
       const units = ["B", "KB", "MB", "GB", "TB"];
       let value = bytes;

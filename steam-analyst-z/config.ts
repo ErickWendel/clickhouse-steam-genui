@@ -31,6 +31,11 @@ export const config = {
   queries: {
     // jogos com poucas reviews distorcem médias de avaliação
     minReviewsForRating: 50,
+    // outliers: preços de piada (US$ 999), spam de conquistas, tempos de jogo impossíveis
+    // ficam fora de médias, eixos e ordenações
+    maxPrice: 200,
+    maxAchievements: 1000,
+    maxPlaytimeHours: 500,
     maxRankItems: 25,
     maxPieSlices: 6,
     maxTrendSeries: 6,

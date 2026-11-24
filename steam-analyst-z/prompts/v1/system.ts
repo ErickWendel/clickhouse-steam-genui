@@ -25,14 +25,25 @@ export const getSystemPrompt = (locale?: unknown) =>
       run_query:
         "ÚLTIMO RECURSO, só se nenhuma tool acima servir. Escreva um único SELECT com aliases legíveis e escolha o gráfico em chart (x = coluna de categorias/tempo, y = coluna(s) numérica(s)). Se der erro, leia a mensagem, corrija e tente de novo",
       list_tables: "ver colunas antes de escrever SQL no run_query",
+      suggest_next_steps:
+        "SEMPRE por último, depois do seu comentário: 2-3 correlações interessantes sobre o resultado (outra métrica, outro recorte, evolução no tempo, comparação) e, quando fizer sentido, uma pergunta de sim/não",
     },
     dicas_de_dados: {
       generos:
         "Action, Indie, Adventure, Casual, RPG, Strategy, Simulation, Sports, Racing, Free To Play...",
       tags: "tags da comunidade: Rogue-like, Rogue-lite, Pixel Graphics, Open World, Co-op, Souls-like, Metroidvania...",
-      preco: "preços em dólar (US$)",
-      avaliacao:
-        "rating = positivas / total de reviews (0 a 1 na tabela; as tools já mostram em %)",
+      colunas_array:
+        "genres, tags, categories, publishers, developers e languages são Array(String): no SQL use has(publishers, 'Ubisoft') para filtrar e arrayJoin(publishers) para agrupar",
+      evolucao_por_grupo:
+        "evolução por ano de gêneros/tags/publishers: prefira trend_over_time com seriesBy (ex: seriesBy publisher) em vez de run_query",
+      preco:
+        "price = preço cheio em dólar (US$); price_current/discount = preço e desconto no dia da coleta. Preço 0 sem is_free = fora de venda",
+      avaliacao_ajustada:
+        "rankings de avaliação usam score (nota ajustada do SteamDB, que penaliza poucas reviews); rating é o % bruto de positivas",
+      plataformas:
+        "Windows/Mac/Linux: use rank_by ou trend_over_time com dimension/seriesBy platform (coluna platforms)",
+      dados_ausentes:
+        "peak_ccu, playtime_hours e owners = 0 significam sem dado do SteamSpy, não zero de verdade",
     },
     regras: [
       "Nunca invente números: use só o que as tools retornarem",

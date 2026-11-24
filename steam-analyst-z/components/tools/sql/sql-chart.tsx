@@ -24,6 +24,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import { useAui } from "@assistant-ui/react";
 import { useI18n } from "@/components/i18n/locale-provider";
 import { chartColor, shortLabel } from "../format";
 import type { SqlChart as SqlChartSpec } from "../types";
@@ -53,29 +54,84 @@ const validate = (
   return { ...chart, type: chart.type, y };
 };
 
+const MAX_SERIES = 6;
+
+// Formato longo -> largo: [{ano, publisher, jogos}] vira [{ano, Ubisoft: 3, EA: 5}]
+// (uma linha/barra por publisher). Mantém só as séries com maior total.
+const pivotSeries = (rows: Row[], x: string, series: string, y: string) => {
+  const totals = new Map<string, number>();
+  for (const row of rows) {
+    const key = String(row[series]);
+    totals.set(key, (totals.get(key) ?? 0) + Number(row[y] ?? 0));
+  }
+  const keep = [...totals.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, MAX_SERIES)
+    .map(([key]) => key);
+
+  const byX = new Map<string, Row>();
+  for (const row of rows) {
+    const key = String(row[series]);
+    if (!keep.includes(key)) continue;
+    const point = byX.get(String(row[x])) ?? { [x]: row[x] };
+    point[key] = row[y];
+    byX.set(String(row[x]), point);
+  }
+  return { rows: [...byX.values()], y: keep };
+};
+
 export const SqlChart = ({
+  title,
   chart,
   columns,
   rows,
 }: {
+  title: string;
   chart: SqlChartSpec;
   columns: string[];
   rows: Row[];
 }) => {
-  const { fmt } = useI18n();
+  const { t, fmt } = useI18n();
+  const aui = useAui();
   const formatCompact = fmt.compact;
-  const spec = validate(chart, columns, rows);
-  if (!spec) return null;
+  const validated = validate(chart, columns, rows);
+  if (!validated) return null;
 
-  const config: ChartConfig = Object.fromEntries(
-    spec.y.map((col, i) => [col, { label: col, color: chartColor(i) }]),
-  );
+  const pivoted =
+    validated.series &&
+    columns.includes(validated.series) &&
+    validated.type !== "pie" &&
+    validated.type !== "scatter"
+      ? pivotSeries(rows, validated.x, validated.series, validated.y[0])
+      : undefined;
+  const spec = pivoted ? { ...validated, y: pivoted.y } : validated;
+  rows = pivoted?.rows ?? rows;
+
+  // SQL livre não tem um drill-down pronto: o clique vira uma pergunta para o agente
+  const askAgent = (value: unknown) => {
+    if (value === undefined || value === null) return;
+    aui.composer().setText(t.sql.drillPrompt(title, spec.x, String(value)));
+    aui.composer().send();
+  };
+  const onChartClick = (state: { activeLabel?: unknown } | null) =>
+    askAgent(state?.activeLabel);
+
+  // a legenda/tooltip do shadcn buscam o nome na config: séries (y) e, na pizza, cada fatia (x)
+  const config: ChartConfig = Object.fromEntries([
+    ...spec.y.map((col, i) => [col, { label: col, color: chartColor(i) }]),
+    ...(spec.type === "pie"
+      ? rows.map((row, i) => [
+          String(row[spec.x]),
+          { label: String(row[spec.x]), color: chartColor(i) },
+        ])
+      : []),
+  ]);
   const legend =
     spec.y.length > 1 ? <ChartLegend content={<ChartLegendContent />} /> : null;
 
   const chartByType = {
     bar: (
-      <BarChart data={rows}>
+      <BarChart data={rows} className="cursor-pointer" onClick={onChartClick}>
         <CartesianGrid vertical={false} />
         <XAxis
           dataKey={spec.x}
@@ -95,7 +151,12 @@ export const SqlChart = ({
       </BarChart>
     ),
     "horizontal-bar": (
-      <BarChart data={rows} layout="vertical">
+      <BarChart
+        data={rows}
+        layout="vertical"
+        className="cursor-pointer"
+        onClick={onChartClick}
+      >
         <CartesianGrid horizontal={false} />
         <XAxis type="number" tickFormatter={formatCompact} />
         <YAxis
@@ -113,7 +174,7 @@ export const SqlChart = ({
       </BarChart>
     ),
     line: (
-      <LineChart data={rows}>
+      <LineChart data={rows} className="cursor-pointer" onClick={onChartClick}>
         <CartesianGrid vertical={false} />
         <XAxis dataKey={spec.x} tickLine={false} />
         <YAxis tickFormatter={formatCompact} />
@@ -132,7 +193,7 @@ export const SqlChart = ({
       </LineChart>
     ),
     area: (
-      <AreaChart data={rows}>
+      <AreaChart data={rows} className="cursor-pointer" onClick={onChartClick}>
         <CartesianGrid vertical={false} />
         <XAxis dataKey={spec.x} tickLine={false} />
         <YAxis tickFormatter={formatCompact} />
@@ -153,7 +214,14 @@ export const SqlChart = ({
     pie: (
       <PieChart>
         <ChartTooltip content={<ChartTooltipContent nameKey={spec.x} />} />
-        <Pie data={rows} dataKey={spec.y[0]} nameKey={spec.x} innerRadius={60}>
+        <Pie
+          data={rows}
+          dataKey={spec.y[0]}
+          nameKey={spec.x}
+          innerRadius={60}
+          className="cursor-pointer"
+          onClick={(entry) => askAgent((entry.payload as Row)[spec.x])}
+        >
           {rows.map((row, i) => (
             <Cell key={String(row[spec.x])} fill={chartColor(i)} />
           ))}
@@ -183,8 +251,15 @@ export const SqlChart = ({
   };
 
   return (
-    <ChartContainer config={config} className="mb-3 aspect-auto h-80 w-full">
-      {chartByType[spec.type]}
-    </ChartContainer>
+    <>
+      <ChartContainer config={config} className="aspect-auto h-80 w-full">
+        {chartByType[spec.type]}
+      </ChartContainer>
+      {spec.type !== "scatter" && (
+        <p className="text-muted-foreground mt-1 mb-3 text-xs">
+          {t.sql.clickToAsk}
+        </p>
+      )}
+    </>
   );
 };

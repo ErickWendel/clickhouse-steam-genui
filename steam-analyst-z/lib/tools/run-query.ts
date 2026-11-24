@@ -30,6 +30,12 @@ export const sqlChartSchema = z
       .min(1)
       .max(3)
       .describe("Coluna(s) numérica(s) a desenhar. No scatter, a 2ª medida"),
+    series: z
+      .string()
+      .optional()
+      .describe(
+        "Opcional: coluna que separa as séries quando o resultado vem no formato longo (ex: ano, publisher, jogos -> series: publisher). Vira uma linha/barra por valor",
+      ),
   })
   .describe(
     "Como visualizar o resultado. Use os nomes/aliases de coluna do seu SELECT",
@@ -74,6 +80,16 @@ const parseRows = (result: McpCallResult) => {
   return { columns: payload.columns ?? [], rows: payload.rows ?? [] };
 };
 
+// O erro do ClickHouse traz o host do serviço e a versão: tiramos isso antes de
+// mostrar na tela (e no vídeo) e de devolver ao modelo, que só precisa da causa
+export const cleanError = (message: string) =>
+  message
+    .replace(/\(for url [^)]*\)/g, "")
+    .replace(/\(version [^)]*\)/g, "")
+    .replace(/https?:\/\/[^\s)]+/g, "<clickhouse>")
+    .trim()
+    .slice(0, 600);
+
 // Envolve o run_query do MCP: conta falhas por mensagem e devolve erros úteis
 // para o modelo se corrigir. Depois de N falhas, manda o modelo desistir.
 export const createRunQueryTool = (
@@ -111,7 +127,7 @@ export const createRunQueryTool = (
           ...common,
           ok: false,
           gaveUp: false,
-          error: message.slice(0, 600),
+          error: cleanError(message),
         };
       }
     },

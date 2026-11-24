@@ -62,10 +62,23 @@ export const GameDetailView = ({ game }: { game: GameDetail }) => {
           />
           <Stat
             label={t.game.owners}
-            value={`${fmt.compact(game.owners_min)}–${fmt.compact(game.owners_max)}`}
+            value={
+              game.owners_max > 0
+                ? `${fmt.compact(game.owners_min)}–${fmt.compact(game.owners_max)}`
+                : "—"
+            }
           />
-          <Stat label={t.game.peak} value={fmt.compact(game.peak_ccu)} />
-          <Stat label={t.game.playtime} value={`${game.playtime_hours} h`} />
+          <Stat
+            label={t.game.peak}
+            value={fmt.orUnknown(game.peak_ccu, fmt.compact)}
+          />
+          <Stat
+            label={t.game.playtime}
+            value={fmt.orUnknown(
+              game.playtime_hours,
+              (h) => `${fmt.number(h)} h`,
+            )}
+          />
         </div>
         <div className="flex flex-wrap gap-1">
           {game.tags.map((tag) => (

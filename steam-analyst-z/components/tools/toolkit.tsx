@@ -8,6 +8,8 @@ import { RankChart } from "./charts/rank-chart";
 import { ScatterChart } from "./charts/scatter-chart";
 import { TrendChart } from "./charts/trend-chart";
 import { GameSearch } from "./games/game-search";
+import { NextSteps } from "./next-steps";
+import type { SuggestNextStepsInput } from "../../lib/tools/suggest-next-steps.ts";
 import { SqlResult } from "./sql/sql-result";
 import { ToolError, ToolLoading } from "./tool-card";
 import { ToolFallback } from "@/components/assistant-ui/elements/tool-fallback.aui";
@@ -80,6 +82,13 @@ const render = <T,>(Component: ComponentType<{ output: T }>, key: ToolKey) =>
     );
   };
 
+// Próximos passos: sem moldura nem bloco "Usou a ferramenta", só os botões no fim da resposta
+const NextStepsRender = ({
+  result,
+  status,
+}: ToolCallMessagePartProps<SuggestNextStepsInput, SuggestNextStepsInput>) =>
+  status.type === "complete" && result ? <NextSteps input={result} /> : null;
+
 export const toolkit: Toolkit = {
   rank_by: {
     type: "backend",
@@ -105,5 +114,10 @@ export const toolkit: Toolkit = {
     type: "backend",
     display: "standalone",
     render: render(SqlResult, "run_query"),
+  },
+  suggest_next_steps: {
+    type: "backend",
+    display: "standalone",
+    render: NextStepsRender,
   },
 };

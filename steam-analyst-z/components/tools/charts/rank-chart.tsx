@@ -14,6 +14,7 @@ import {
   ChartContainer,
   ChartLegend,
   ChartLegendContent,
+  type ChartConfig,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
@@ -31,18 +32,27 @@ const toFilters = (
   dimension: RankOutput["dimension"],
   label: string,
   base: Filters,
-): Filters =>
-  dimension === "year"
-    ? { ...base, yearFrom: Number(label), yearTo: Number(label) }
-    : { ...base, [dimension]: label };
+): Filters => {
+  if (dimension === "year")
+    return { ...base, yearFrom: Number(label), yearTo: Number(label) };
+  // "Windows" | "Mac" | "Linux" -> filtro de plataforma (coluna Bool)
+  if (dimension === "platform")
+    return { ...base, platform: label.toLowerCase() as Filters["platform"] };
+  return { ...base, [dimension]: label };
+};
 
 export const RankChart = ({ output }: { output: RankOutput }) => {
   const drilldown = useDrilldown();
   const { t, fmt } = useI18n();
-  const config = {
-    value: { label: t.metrics[output.metric], color: chartColor(0) },
-  };
   const rows = output.rows.map((row, i) => ({ ...row, fill: chartColor(i) }));
+  // a legenda e o tooltip do shadcn buscam o nome de cada item na config:
+  // na pizza, cada fatia (label) precisa de uma entrada própria
+  const config: ChartConfig = {
+    value: { label: t.metrics[output.metric], color: chartColor(0) },
+    ...Object.fromEntries(
+      rows.map((row) => [row.label, { label: row.label, color: row.fill }]),
+    ),
+  };
 
   const onSelect = (row: Row | undefined) => {
     if (!row) return;

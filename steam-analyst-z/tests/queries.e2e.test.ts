@@ -88,4 +88,50 @@ describe("Queries no ClickHouse Cloud (e2e)", () => {
     assert.equal(detail.rows[0].app_id, result.rows[0].app_id);
     assert.ok(Array.isArray(detail.rows[0].developers));
   });
+
+  it("ranking por avaliação usa a nota ajustada: jogos com poucas reviews não lideram", async () => {
+    const top = await searchGames({ sortBy: "rating", limit: 10 });
+    assert.ok(
+      top.rows.every((game) => game.total_reviews >= 1000),
+      "o topo precisa ter muitas reviews",
+    );
+  });
+
+  it("outliers de preço ficam fora do scatter e preço 0 sem ser grátis não conta", async () => {
+    const result = await compareScatter({ x: "price", y: "reviews" });
+    assert.ok(
+      result.rows.every((row) => row.x > 0 && row.x <= config.queries.maxPrice),
+    );
+  });
+
+  it("preço é o cheio (sem o desconto do dia da coleta)", async () => {
+    const [terraria] = (
+      await searchGames({
+        filters: { developer: "Re-Logic" },
+        sortBy: "reviews",
+        limit: 1,
+      })
+    ).rows;
+    assert.ok(
+      terraria.price > 9,
+      `Terraria custa ~US$ 9,99 cheio (veio ${terraria.price})`,
+    );
+  });
+
+  it("dimensão plataforma: Windows lidera e o filtro de plataforma funciona", async () => {
+    const result = await rankBy({
+      dimension: "platform",
+      metric: "games",
+      limit: 3,
+    });
+    assert.deepEqual(result.rows.map((row) => row.label).sort(), [
+      "Linux",
+      "Mac",
+      "Windows",
+    ]);
+    assert.equal(result.rows[0].label, "Windows");
+
+    const mac = await searchGames({ filters: { platform: "mac" }, limit: 3 });
+    assert.ok(mac.rows.length > 0);
+  });
 });

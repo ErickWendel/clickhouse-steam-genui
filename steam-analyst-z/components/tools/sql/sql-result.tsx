@@ -26,7 +26,12 @@ export const SqlResult = ({ output }: { output: RunQueryOutput }) => {
 
   return (
     <ToolCard title={output.title} badge={badge} sql={output.sql}>
-      <SqlChart chart={output.chart} columns={output.columns} rows={rows} />
+      <SqlChart
+        title={output.title}
+        chart={output.chart}
+        columns={output.columns}
+        rows={rows}
+      />
       <details className="group" open={output.chart.type === "table"}>
         <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer list-none items-center gap-1.5 text-xs select-none">
           <TableIcon className="size-3.5" />
