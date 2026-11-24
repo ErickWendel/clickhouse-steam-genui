@@ -1,5 +1,6 @@
 import { tool } from "ai";
 import { z } from "zod";
+import type { RankOutput } from "./outputs.ts";
 import { config } from "../../config.ts";
 import {
   DIMENSIONS,
@@ -42,7 +43,7 @@ export const rankByTool = tool({
   description:
     "Ranking (top N) de gêneros, tags, categorias, publishers, desenvolvedoras, anos ou jogos por uma métrica. Renderiza barras ou pizza.",
   inputSchema: rankByInput,
-  execute: async (input, { abortSignal }) => {
+  execute: async (input, { abortSignal }): Promise<RankOutput> => {
     const result = await rankBy({ ...input, signal: abortSignal });
     return {
       ...result,

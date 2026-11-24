@@ -1,5 +1,6 @@
 import { tool } from "ai";
 import { z } from "zod";
+import type { TrendOutput } from "./outputs.ts";
 import { config } from "../../config.ts";
 import { DIMENSIONS, METRICS, metricKeys } from "../queries/catalog.ts";
 import { filtersSchema } from "../queries/filters.ts";
@@ -42,7 +43,7 @@ export const trendOverTimeTool = tool({
   description:
     "Evolução ano a ano de uma métrica (lançamentos, donos, avaliação...), opcionalmente uma linha por gênero/tag. Renderiza linha ou área.",
   inputSchema: trendOverTimeInput,
-  execute: async (input, { abortSignal }) => {
+  execute: async (input, { abortSignal }): Promise<TrendOutput> => {
     const result = await trendOverTime({ ...input, signal: abortSignal });
     return {
       ...result,

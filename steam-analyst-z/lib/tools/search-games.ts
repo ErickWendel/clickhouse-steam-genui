@@ -1,5 +1,6 @@
 import { tool } from "ai";
 import { z } from "zod";
+import type { SearchOutput } from "./outputs.ts";
 import { config } from "../../config.ts";
 import { gameFieldKeys } from "../queries/catalog.ts";
 import { filtersSchema } from "../queries/filters.ts";
@@ -21,7 +22,7 @@ export const searchGamesTool = tool({
   description:
     "Busca jogos específicos com filtros combinados (preço, gênero, tag, plataforma, ano...). Renderiza uma grade de cards com capa.",
   inputSchema: searchGamesInput,
-  execute: async (input, { abortSignal }) => {
+  execute: async (input, { abortSignal }): Promise<SearchOutput> => {
     const result = await searchGames({ ...input, signal: abortSignal });
     return { ...result, title: input.title };
   },

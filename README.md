@@ -5,9 +5,9 @@ Demo para o YouTube: um chat que analisa ~120 mil jogos da Steam e responde com 
 | Pasta | O que é |
 |---|---|
 | [`steam-analyst-z/`](./steam-analyst-z) | solução completa |
-| `steam-analyst-template/` | ponto de partida do vídeo (em breve) |
+| [`steam-analyst-template/`](./steam-analyst-template) | ponto de partida do vídeo: infraestrutura pronta e as tools de generative UI com `// TODO` |
 
-Comece pelo [README da solução](./steam-analyst-z/README.md).
+Para gravar, comece pelo [README do template](./steam-analyst-template/README.md): ele traz o passo a passo, na ordem em que os testes ficam verdes. A solução completa está no [README da solução](./steam-analyst-z/README.md).
 
 ## Roteiro da demo
 

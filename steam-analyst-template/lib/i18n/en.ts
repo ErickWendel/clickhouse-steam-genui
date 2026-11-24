@@ -1,0 +1,151 @@
+import type { Messages } from "./pt-BR.ts";
+
+export const en: Messages = {
+  meta: {
+    flag: "🇺🇸",
+    name: "English",
+    short: "EN",
+    intl: "en-US",
+    speech: "en-US",
+    modelLanguage: "English",
+  },
+  header: {
+    title: "Steam Analyst · ClickHouse + Generative UI",
+    theme: "Toggle theme",
+    language: "Language",
+  },
+  thread: {
+    welcome: "Ask anything about ~120k Steam games",
+    placeholder: "Ask or click the microphone…",
+    discardRecording: "Discard recording",
+    reasoning: "Reasoning",
+  },
+  tool: {
+    running: "Running tool",
+    waiting: "Waiting on tool",
+    used: "Used tool",
+    cancelled: "Tool cancelled",
+    failed: "Tool failed",
+    cancelledShort: "Cancelled",
+    unfinished: "The query did not finish",
+    loading: {
+      rank_by: "Ranking in ClickHouse…",
+      trend_over_time: "Aggregating year by year…",
+      compare_scatter: "Sampling games in the database…",
+      search_games: "Searching games…",
+      show_game: "Loading the game…",
+      run_query: "Running SQL via MCP…",
+    },
+  },
+  card: {
+    showSql: "Show SQL",
+    hideSql: "Hide SQL",
+    params: "parameters",
+    rowsRead: "rows read",
+    processed: "processed",
+    back: "Back",
+    cancel: "Cancel",
+    games: "games",
+    topGames: "Top games",
+    topGamesOf: "Top games of",
+    noGames: "No games found.",
+    clickBar: "Click a bar to see the games",
+    clickSlice: "Click a slice to see the games",
+    clickBarGame: "Click a bar to see the game",
+    clickYear: "Click a year to see the games",
+    scatterHint: "Sampled in the database · click a point to see the game",
+  },
+  nextSteps: { title: "Explore next", yes: "Yes", no: "No" },
+  sql: {
+    clickToAsk: "Click an item to ask the agent for details",
+    drillPrompt: (title: string, column: string, value: string) =>
+      `Drill into "${value}" (${column}) from "${title}": which games are behind this number?`,
+    viaMcp: "SQL via MCP",
+    fixedOnAttempt: (n: number) => `fixed on attempt ${n}`,
+    attemptFailed: (n: number) => `Attempt ${n} failed`,
+    gaveUp: "Attempt limit reached",
+    rows: "rows",
+    showTable: "show table",
+    hideTable: "hide table",
+  },
+  game: {
+    free: "Free",
+    price: "Price",
+    rating: "Rating",
+    reviews: "Reviews",
+    owners: "Owners",
+    peak: "Peak players",
+    playtime: "Avg playtime",
+    revenue: "Est. revenue",
+  },
+  metrics: {
+    games: "Games",
+    owners: "Estimated owners",
+    revenue: "Estimated revenue (US$)",
+    reviews: "Reviews",
+    avg_rating: "Average adjusted rating (%)",
+    avg_price: "Average price (US$)",
+    avg_playtime: "Average playtime (h)",
+    peak_ccu: "Peak concurrent players",
+  },
+  dimensions: {
+    genre: "Genre",
+    tag: "Tag",
+    category: "Category",
+    publisher: "Publisher",
+    developer: "Developer",
+    year: "Year",
+    platform: "Platform",
+    game: "Game",
+  },
+  fields: {
+    price: "Price (US$)",
+    rating: "Adjusted rating (%)",
+    owners: "Estimated owners",
+    revenue: "Estimated revenue (US$)",
+    reviews: "Reviews",
+    playtime: "Playtime (h)",
+    peak_ccu: "Peak players",
+    metacritic: "Metacritic",
+    achievements: "Achievements",
+    release_date: "Release",
+  },
+  suggestions: [
+    {
+      title: "Achievements vs playtime",
+      label: "do more achievements keep players longer?",
+      prompt:
+        "Do games with more achievements keep players longer? Correlate number of achievements with average playtime",
+    },
+    {
+      title: "Linux and Mac",
+      label: "do they affect ratings?",
+      prompt:
+        "Are games with Linux or Mac support better rated? Compare adjusted rating by platform over the years",
+    },
+    {
+      title: "Free to Play vs paid",
+      label: "how have they evolved since 2010?",
+      prompt:
+        "How have Free to Play releases evolved compared to paid games since 2010?",
+    },
+    {
+      title: "Most profitable publishers",
+      label: "with 10+ games",
+      prompt:
+        "Which publishers with at least 10 games have the highest average estimated revenue per game?",
+    },
+    {
+      title: "Best month",
+      label: "to launch an indie",
+      prompt:
+        "What's the best month to launch an indie game? Compare number of releases and average adjusted rating by month",
+    },
+    {
+      title: "Full dashboard",
+      label: "on RPGs in 3 charts",
+      prompt:
+        "Build an RPG dashboard with 3 charts: releases per year, top 10 games by estimated revenue and price vs rating",
+    },
+  ],
+};

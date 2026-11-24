@@ -1,5 +1,6 @@
 import { tool } from "ai";
 import { z } from "zod";
+import type { GameShowcaseOutput } from "./outputs.ts";
 import { gameFieldKeys } from "../queries/catalog.ts";
 import { filtersSchema } from "../queries/filters.ts";
 import { findGame } from "../queries/games.ts";
@@ -33,7 +34,7 @@ export const showGameTool = tool({
   description:
     'Mostra a ficha de UM jogo: quando o usuário pergunta por um jogo específico ("fale sobre Terraria") ou por um único vencedor ("qual jogo teve mais receita?"). Não use para listas ou rankings.',
   inputSchema: showGameInput,
-  execute: async (input, { abortSignal }) => {
+  execute: async (input, { abortSignal }): Promise<GameShowcaseOutput> => {
     const result = await findGame({ ...input, signal: abortSignal });
     return { ...result, title: input.title, game: result.rows[0] ?? null };
   },

@@ -1,5 +1,6 @@
 import { tool } from "ai";
 import { z } from "zod";
+import type { ScatterOutput } from "./outputs.ts";
 import { GAME_FIELDS, gameFieldKeys } from "../queries/catalog.ts";
 import { filtersSchema } from "../queries/filters.ts";
 import { compareScatter } from "../queries/scatter.ts";
@@ -30,7 +31,7 @@ export const compareScatterTool = tool({
   description:
     "Compara jogos em dois eixos (ex: preço x avaliação). Um ponto por jogo, amostrado no banco. Renderiza scatter ou bolhas.",
   inputSchema: compareScatterInput,
-  execute: async (input, { abortSignal }) => {
+  execute: async (input, { abortSignal }): Promise<ScatterOutput> => {
     const result = await compareScatter({ ...input, signal: abortSignal });
     return {
       ...result,
