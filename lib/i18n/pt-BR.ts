@@ -13,7 +13,8 @@ export const ptBR = {
     theme: "Alternar tema",
     language: "Idioma",
     model: "Modelo",
-    fallback: "Fallback automático, nesta ordem:",
+    fallbackHint:
+      "Se o modelo escolhido estiver fora do ar ou no limite, os outros entram automaticamente.",
     free: "grátis",
   },
   thread: {

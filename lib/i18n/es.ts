@@ -14,7 +14,8 @@ export const es: Messages = {
     theme: "Cambiar tema",
     language: "Idioma",
     model: "Modelo",
-    fallback: "Fallback automático, en este orden:",
+    fallbackHint:
+      "Si el modelo elegido no está disponible o llega al límite, los otros entran automáticamente.",
     free: "gratis",
   },
   thread: {

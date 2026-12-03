@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { config } from "../config.ts";
-import { modelLabel } from "../lib/model-label.ts";
+import { modelLabel, withPreferred } from "../lib/model-label.ts";
 
 describe("model chip in the header", () => {
   it("turns OpenRouter ids into readable names", () => {
@@ -22,5 +22,12 @@ describe("model chip in the header", () => {
     for (const id of config.llm.models) {
       assert.ok(modelLabel(id).name.length > 0, id);
     }
+  });
+
+  it("puts the picked model first and ignores models not in config.ts", () => {
+    const models = ["a", "b", "c"];
+    assert.deepEqual(withPreferred(models, "c"), ["c", "a", "b"]);
+    assert.deepEqual(withPreferred(models, "evil/model"), ["a", "b", "c"]);
+    assert.deepEqual(withPreferred(models, undefined), ["a", "b", "c"]);
   });
 });

@@ -117,7 +117,7 @@ const reasoningDuration = (timing: ThreadGroupPart["timing"]) =>
  * conversation and have no registered UI render through it instead of the
  * tool group; without it they render like any other tool call.
  * `ComposerExtra` renders in the composer's action row beside the attach
- * button.
+ * button. `ComposerModel` renders on the right, before the microphone.
  */
 export type ThreadComponents = {
   AssistantMessage?: ComponentType | undefined;
@@ -132,6 +132,7 @@ export type ThreadComponents = {
     | undefined;
   TaskGroup?: ComponentType<{ group: ThreadGroupPart }> | undefined;
   ComposerExtra?: ComponentType | undefined;
+  ComposerModel?: ComponentType | undefined;
 };
 
 const messageGroupBy = groupPartByType({
@@ -561,7 +562,7 @@ const Composer: FC<{ autoFocus: boolean }> = ({ autoFocus }) => {
 };
 
 const ComposerAction: FC = () => {
-  const { ComposerExtra } = useContext(ThreadComponentsContext);
+  const { ComposerExtra, ComposerModel } = useContext(ThreadComponentsContext);
   // The stop control only cancels the send while no run it could stop is going.
   const isSending = useAuiState(
     (s) =>
@@ -580,6 +581,7 @@ const ComposerAction: FC = () => {
         <ComposerAddAttachment />
       )}
       <div className="flex items-center gap-1.5">
+        {ComposerModel && <ComposerModel />}
         <AuiIf condition={(s) => s.thread.capabilities.dictation}>
           <AuiIf condition={(s) => s.composer.dictation == null}>
             <ComposerPrimitive.Dictate

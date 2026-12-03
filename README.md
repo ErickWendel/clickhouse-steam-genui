@@ -9,6 +9,7 @@ A ChatGPT-style chat that answers questions about ~140k Steam games with **click
 - **Thread context:** follow-ups reuse the previous filters and SQL, and the drill-downs the user opened travel with the next message ("what do these games have in common?").
 - **Voice:** browser speech-to-text that sends on its own, and a stop button that aborts everything, down to the ClickHouse query.
 - **Languages:** Portuguese (default), English and Spanish via the flag in the header. The UI, numbers, dictation and model answers follow the selected language.
+- **Model picker** in the composer, like desktop LLM apps: lists the free models from `config.ts`; the one you pick goes first and the others stay as automatic fallback.
 - **Light/dark theme** in the header.
 
 ## Stack

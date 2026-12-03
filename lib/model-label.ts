@@ -20,3 +20,13 @@ export const modelLabel = (id: string) => {
     .join(" ");
   return { id, provider: rawProvider, name: name || id, free: tier === "free" };
 };
+
+// The model picked in the composer goes first; the other configured models stay as the
+// automatic fallback. Anything not in config.ts is ignored (the browser can't pick a model)
+export const withPreferred = (
+  models: readonly string[],
+  preferred?: unknown,
+) =>
+  typeof preferred === "string" && models.includes(preferred)
+    ? [preferred, ...models.filter((model) => model !== preferred)]
+    : [...models];

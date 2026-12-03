@@ -14,7 +14,8 @@ export const en: Messages = {
     theme: "Toggle theme",
     language: "Language",
     model: "Model",
-    fallback: "Automatic fallback, in this order:",
+    fallbackHint:
+      "If the chosen model is down or rate limited, the others take over automatically.",
     free: "free",
   },
   thread: {

@@ -8,6 +8,7 @@ import { config } from "../../../config.ts";
 import { finishedWithSuggestions } from "../../../lib/agent/stop-conditions.ts";
 import { recentClicks } from "../../../lib/agent/ui-context.ts";
 import { getModel } from "../../../lib/llm.ts";
+import { withPreferred } from "../../../lib/model-label.ts";
 import { createTools } from "../../../lib/tools/index.ts";
 import { getSystemPrompt } from "../../../prompts/v1/system.ts";
 import { isAllowedRequestContext } from "../request-context.ts";
@@ -29,8 +30,13 @@ export async function POST(req: Request) {
     messages,
     locale,
     uiContext,
-  }: { messages: UIMessage[]; locale?: string; uiContext?: unknown } =
-    await req.json();
+    model,
+  }: {
+    messages: UIMessage[];
+    locale?: string;
+    uiContext?: unknown;
+    model?: unknown;
+  } = await req.json();
   const clicks = recentClicks(
     uiContext,
     new Set(messages.map((message) => message.id)),
@@ -38,7 +44,8 @@ export async function POST(req: Request) {
   const tools = await createTools();
 
   const result = streamText({
-    ...getModel(),
+    // the model picked in the composer goes first; the rest of config.ts stays as fallback
+    ...getModel(withPreferred(config.llm.models, model)),
     system: getSystemPrompt(locale, clicks),
     messages: await convertToModelMessages(messages, { tools }),
     tools,
