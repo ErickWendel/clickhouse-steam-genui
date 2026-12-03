@@ -15,8 +15,10 @@ const MAX_KPI_ROWS = 4;
 // beyond this ratio between the largest values, a shared axis flattens the smaller measure
 const SECOND_AXIS_RATIO = 20;
 
+// NULL (e.g. avgIf over an empty group) is a missing value, not text: the column still plots
 const isNumeric = (rows: Row[], column: string) =>
-  rows.every((row) => typeof row[column] === "number");
+  rows.every((row) => row[column] == null || typeof row[column] === "number") &&
+  rows.some((row) => typeof row[column] === "number");
 
 // [["Palworld", 22.4]] + ["name", "price"] -> [{ name: "Palworld", price: 22.4 }] (Recharts format)
 export const toRows = (columns: string[], rows: unknown[][]): Row[] =>
@@ -146,7 +148,10 @@ export const heatmapGrid = (
   const ys = [...new Set(rows.map((row) => String(row[series])))];
   const cells = new Map<string, number>();
   for (const row of rows) {
-    cells.set(`${row[x]}\u0000${row[series]}`, Number(row[y]));
+    const value = row[y];
+    // NULL stays an empty cell instead of a fake 0 that also skews the color scale
+    if (typeof value === "number" && Number.isFinite(value))
+      cells.set(`${row[x]}\u0000${row[series]}`, value);
   }
   const values = [...cells.values()].filter(Number.isFinite);
   return {
@@ -176,7 +181,8 @@ export const radarData = (rows: Row[], x: string, y: string[]) => {
 
 // When the model didn't say what x is, guess from the column name (en / pt / es aliases)
 const GUESS: [RegExp, NonNullable<SqlChart["drilldown"]>["by"]][] = [
-  [/^(name|game|title|jogo|nome|juego|titulo|título)$/i, "game"],
+  // not a bare "name": in companies it is a company (rows with app_id open the game anyway)
+  [/^(game|game_name|jogo|juego)$/i, "game"],
   [/genre|g[eê]nero|g[ée]nero/i, "genre"],
   [/^tags?$|tag_?[ab]?$/i, "tag"],
   [/categor/i, "category"],
@@ -211,11 +217,18 @@ const filtersFor = (
         : undefined;
     }
     case "month": {
-      // 7, "7", "07" or "2024-07" -> 7
-      const month = Number.parseInt(text.split("-").at(-1) ?? "", 10);
-      return month >= 1 && month <= 12
-        ? { kind: "games", filters: { ...base, month } }
-        : undefined;
+      // 7, "7", "07" -> month 7 of every year; "2024-07" -> July 2024 only
+      const [first = "", second] = text.split("-");
+      const month = Number.parseInt(second ?? first, 10);
+      const year = second ? Number.parseInt(first, 10) : undefined;
+      if (!(month >= 1 && month <= 12)) return undefined;
+      return {
+        kind: "games",
+        filters:
+          year && year >= 1997 && year <= 2030
+            ? { ...base, month, yearFrom: year, yearTo: year }
+            : { ...base, month },
+      };
     }
     case "platform": {
       const platform = PLATFORMS.find((p) => p === text.toLowerCase());

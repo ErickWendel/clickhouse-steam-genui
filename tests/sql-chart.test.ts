@@ -183,11 +183,16 @@ describe("free-SQL charts (no LLM, no database)", () => {
           appId: 1145360,
         },
       );
-      assert.deepEqual(drilldownFor(chart({ x: "name" }), { name: "Hades" }), {
-        kind: "gameByName",
-        name: "Hades",
-        filters: {},
-      });
+      assert.deepEqual(
+        drilldownFor(chart({ x: "name", drilldown: { by: "game" } }), {
+          name: "Hades",
+        }),
+        {
+          kind: "gameByName",
+          name: "Hades",
+          filters: {},
+        },
+      );
     });
 
     it("guesses from column names in en/pt/es when the model gave no hint", () => {
@@ -217,27 +222,61 @@ describe("free-SQL charts (no LLM, no database)", () => {
     });
   });
 
-  it("only clicks from messages in the thread reach the model", () => {
+  it("only valid clicks from messages in the thread reach the model", () => {
     const clicks = recentClicks(
       [
         { messageId: "a", label: "Top games · RPG", games: ["Elden Ring"] },
         { messageId: "other-thread", label: "x" },
         { messageId: "a", label: 42 },
+        { messageId: "a", label: "y".repeat(500) },
       ],
       new Set(["a"]),
     );
-    // a malformed entry invalidates the payload: nothing is trusted
-    assert.deepEqual(clicks, []);
+    // the malformed entry is dropped alone; a long label is trimmed, not rejected
+    assert.equal(clicks.length, 2);
+    assert.deepEqual(clicks[0], {
+      label: "Top games · RPG",
+      games: ["Elden Ring"],
+    });
+    assert.equal(clicks[1]!.label.length, 200);
+    assert.deepEqual(recentClicks("garbage", new Set(["a"])), []);
+  });
 
-    const valid = recentClicks(
-      [
-        { messageId: "a", label: "Top games · RPG", games: ["Elden Ring"] },
-        { messageId: "other-thread", label: "x" },
-      ],
-      new Set(["a"]),
-    );
-    assert.deepEqual(valid, [
-      { label: "Top games · RPG", games: ["Elden Ring"] },
-    ]);
+  describe("code review fixes", () => {
+    it("a measure with NULLs still plots (and the heatmap leaves the cell empty)", () => {
+      const rows = [
+        { genre: "RPG", year: 2020, rating: 0.8 },
+        { genre: "RPG", year: 2021, rating: null },
+      ];
+      const spec = resolveChart(
+        chart({ type: "heatmap", x: "year", series: "genre", y: ["rating"] }),
+        ["genre", "year", "rating"],
+        rows,
+      );
+      assert.equal(spec?.type, "heatmap");
+      const grid = heatmapGrid(rows, "year", "genre", "rating");
+      assert.equal(grid.value("2021", "RPG"), undefined);
+      assert.equal(grid.min, 0.8);
+    });
+
+    it("a YYYY-MM point keeps its year", () => {
+      assert.deepEqual(
+        drilldownFor(chart({ x: "month", drilldown: { by: "month" } }), {
+          month: "2024-07",
+        }),
+        {
+          kind: "games",
+          filters: { month: 7, yearFrom: 2024, yearTo: 2024 },
+        },
+      );
+    });
+
+    it("a bare name column is not guessed as a game (it may be a company)", () => {
+      assert.equal(guessDrilldownBy("name"), "none");
+      assert.equal(
+        drilldownFor(chart({ x: "name" }), { name: "Valve" }),
+        undefined,
+      );
+    });
   });
 });

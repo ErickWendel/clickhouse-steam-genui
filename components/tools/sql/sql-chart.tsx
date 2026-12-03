@@ -153,13 +153,12 @@ const CartesianBody = ({ spec, rows: raw, onItem }: BodyProps) => {
   const config: ChartConfig = Object.fromEntries(
     measures.map((col, i) => [col, { label: col, color: chartColor(i) }]),
   );
-  // a clicked point of a pivoted chart is a whole x: look up the original row
+  // a click on a pivoted chart only tells the x (not which segment/line was hit):
+  // drill down on x alone instead of guessing a series value
   const rowAt = (index: unknown) => {
     const point = rows[Number(index)];
     if (!point) return undefined;
-    return pivoted
-      ? raw.find((row) => String(row[spec.x]) === String(point[spec.x]))
-      : point;
+    return pivoted ? { [spec.x]: point[spec.x] } : point;
   };
 
   const series = measures.map((col, i) => {
