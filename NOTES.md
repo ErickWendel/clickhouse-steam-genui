@@ -1,3 +1,5 @@
+> 🇺🇸 English · 🇧🇷 [Português](./NOTES-ptbr.md)
+
 # Setup notes: step by step
 
 Everything you need to run Steam Analyst on your machine, from zero accounts to a chat answering with charts. Plan for about 20 minutes, most of it waiting for downloads and the ingestion.

@@ -20,7 +20,7 @@ Node 26 (native TypeScript) · Next.js · [assistant-ui](https://www.assistant-u
 
 You need Node 26, [uv](https://docs.astral.sh/uv/), a [ClickHouse Cloud](https://clickhouse.cloud) service (the trial works), an [OpenRouter](https://openrouter.ai/keys) key (the `:free` models need no credit) and the [Steam dataset from Kaggle](https://www.kaggle.com/datasets/fronkongames/steam-games-dataset).
 
-**[NOTES.md](./NOTES.md) walks through every step**, from creating the accounts to troubleshooting. The short version:
+**[NOTES.md](./NOTES.md) walks through every step** ([em português](./NOTES-ptbr.md)), from creating the accounts to troubleshooting. The short version:
 
 ```bash
 nvm use && npm install
@@ -34,7 +34,7 @@ npm run dev             # http://localhost:3000
 
 To pick the best free model: `npm run eval`, then adjust the order in `config.ts`. To check whole conversations (default suggestions and follow-ups) end to end: `npm run qa`.
 
-Want to build it yourself from scratch with an AI agent? See **[PROMPT.md](./PROMPT.md)**.
+Want to build it yourself from scratch with an AI agent? See **[PROMPT.md](./PROMPT.md)** ([em português](./PROMPT-ptbr.md)).
 
 ## Demo script
 

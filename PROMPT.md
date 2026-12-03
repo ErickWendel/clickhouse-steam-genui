@@ -1,3 +1,5 @@
+> 🇺🇸 English · 🇧🇷 [Português](./PROMPT-ptbr.md)
+
 # Recreate Steam Analyst with an AI coding agent
 
 This file lets you rebuild this app from scratch with Claude Code (or any coding agent), using the same stack and components.
