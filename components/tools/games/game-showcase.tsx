@@ -5,7 +5,7 @@ import { ToolCard } from "../tool-card";
 import type { GameShowcaseOutput } from "../types";
 import { GameDetailView } from "./game-detail";
 
-// Pergunta sobre UM jogo -> só a ficha dele (sem ranking)
+// Question about ONE game -> just its detail card (no ranking)
 export const GameShowcase = ({ output }: { output: GameShowcaseOutput }) => {
   const { t } = useI18n();
   return (

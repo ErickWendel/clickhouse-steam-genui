@@ -8,20 +8,18 @@ import { summarizeForModel } from "./model-output.ts";
 
 export const compareScatterInput = z
   .object({
-    title: z
-      .string()
-      .describe("Título curto do gráfico, no idioma da resposta"),
-    x: z.enum(gameFieldKeys).describe("Eixo X"),
-    y: z.enum(gameFieldKeys).describe("Eixo Y"),
+    title: z.string().describe("Short chart title, in the response language"),
+    x: z.enum(gameFieldKeys).describe("X axis"),
+    y: z.enum(gameFieldKeys).describe("Y axis"),
     size: z
       .enum(gameFieldKeys)
       .default("reviews")
-      .describe("Tamanho da bolha (só no variant bubble)"),
+      .describe("Bubble size (bubble variant only)"),
     variant: z.enum(["scatter", "bubble"]).default("scatter"),
     filters: filtersSchema.optional(),
   })
   .refine((input) => input.x !== input.y, {
-    message: "x e y precisam ser campos diferentes",
+    message: "x and y must be different fields",
     path: ["y"],
   });
 
@@ -29,7 +27,7 @@ export type CompareScatterInput = z.infer<typeof compareScatterInput>;
 
 export const compareScatterTool = tool({
   description:
-    "Compara jogos em dois eixos (ex: preço x avaliação). Um ponto por jogo, amostrado no banco. Renderiza scatter ou bolhas.",
+    "Compares games on two axes (e.g. price x rating). One point per game, sampled in the database. Renders a scatter or bubble chart.",
   inputSchema: compareScatterInput,
   execute: async (input, { abortSignal }): Promise<ScatterOutput> => {
     const result = await compareScatter({ ...input, signal: abortSignal });

@@ -1,5 +1,5 @@
-// ELT: Node transporta (games.json -> steam.games_raw) e o ClickHouse transforma (002_transform.sql)
-// uso: npm run ingest
+// ELT: Node moves the data (games.json -> steam.games_raw) and ClickHouse transforms it (002_transform.sql)
+// usage: npm run ingest
 import { createReadStream, existsSync } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import streamObject from "stream-json/streamers/stream-object.js";
@@ -11,7 +11,7 @@ import { printTableStats } from "./lib/table-stats.ts";
 const { jsonPath, batchSize } = config.dataset;
 if (!existsSync(jsonPath)) {
   throw new Error(
-    `${jsonPath} não encontrado. Baixe em https://www.kaggle.com/datasets/fronkongames/steam-games-dataset e extraia em data/`,
+    `${jsonPath} not found. Download it from https://www.kaggle.com/datasets/fronkongames/steam-games-dataset and extract it into data/`,
   );
 }
 
@@ -31,13 +31,13 @@ const insertBatch = async (rows: RawRow[]) => {
   count += rows.length;
   const seconds = (performance.now() - startedAt) / 1000;
   process.stdout.write(
-    `\r  🚚 ${count.toLocaleString("pt-BR")} jogos (${Math.round(count / seconds)}/s)`,
+    `\r  🚚 ${count.toLocaleString("en-US")} games (${Math.round(count / seconds)}/s)`,
   );
 };
 
-// games.json é UM objeto gigante { "10": {...}, "20": {...} }
-// streamObject emite { key, value } por jogo, sem carregar o arquivo inteiro na memória.
-// Enviamos em lotes: cada INSERT é curto e a memória fica constante.
+// games.json is ONE huge object { "10": {...}, "20": {...} }
+// streamObject emits { key, value } per game, without loading the whole file into memory.
+// We send it in batches: each INSERT is short and memory stays constant.
 async function* toBatches(
   games: AsyncIterable<{ key: string; value: unknown }>,
 ) {
@@ -53,7 +53,7 @@ async function* toBatches(
 }
 
 console.log(
-  `📥 ${jsonPath} -> steam.games_raw (lotes de ${batchSize.toLocaleString("pt-BR")})`,
+  `📥 ${jsonPath} -> steam.games_raw (batches of ${batchSize.toLocaleString("en-US")})`,
 );
 await pipeline(
   createReadStream(jsonPath),
@@ -61,13 +61,13 @@ await pipeline(
   toBatches,
 );
 console.log(
-  `\r  ✔ ${count.toLocaleString("pt-BR")} jogos em ${((performance.now() - startedAt) / 1000).toFixed(1)} s`,
+  `\r  ✔ ${count.toLocaleString("en-US")} games in ${((performance.now() - startedAt) / 1000).toFixed(1)} s`,
 );
 
-console.log("🧪 db/002_transform.sql (limpeza em SQL)");
+console.log("🧪 db/002_transform.sql (cleaning in SQL)");
 await runSqlFile(client, "db/002_transform.sql");
 
-console.log("🔗 db/004_relations.sql (tabelas para JOIN)");
+console.log("🔗 db/004_relations.sql (tables for JOIN)");
 await runSqlFile(client, "db/004_relations.sql");
 
 await printTableStats(client);

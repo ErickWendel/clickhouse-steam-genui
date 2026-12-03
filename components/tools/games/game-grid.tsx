@@ -23,7 +23,7 @@ export const GameGrid = ({ games, onSelect }: GameGridProps) => {
           onClick={() => onSelect?.(game)}
           className="bg-card hover:ring-primary/40 group overflow-hidden rounded-lg border text-left transition hover:ring-2"
         >
-          {/* capa vinda da CDN da Steam */}
+          {/* cover image from the Steam CDN */}
           <img
             src={game.header_image}
             alt={game.name}

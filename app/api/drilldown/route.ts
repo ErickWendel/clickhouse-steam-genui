@@ -4,8 +4,8 @@ import { isAllowedRequestContext } from "../request-context.ts";
 
 export const runtime = "nodejs";
 
-// Clique no gráfico = caminho rápido: sem LLM, direto no ClickHouse,
-// reaproveitando as mesmas queries que as tools usam
+// Chart click = fast path: no LLM, straight to ClickHouse,
+// reusing the same queries the tools use
 
 export async function POST(req: Request) {
   if (!isAllowedRequestContext(req)) {

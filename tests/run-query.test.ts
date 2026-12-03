@@ -8,7 +8,7 @@ import {
   type RunQueryOutput,
 } from "../lib/tools/run-query.ts";
 
-// MCP falso: devolve o mesmo formato do mcp-clickhouse ({columns, rows} como texto JSON)
+// Fake MCP: returns the same shape as mcp-clickhouse ({columns, rows} as JSON text)
 const fakeMcp = (
   respond: (query: string) => { isError?: boolean; text: string },
 ) => {
@@ -31,12 +31,12 @@ const options = { toolCallId: "t", messages: [] };
 const chart = { type: "horizontal-bar" as const, x: "name", y: ["revenue"] };
 const run = (tool: ReturnType<typeof createRunQueryTool>, query: string) =>
   tool.execute!(
-    { title: "Receita", query, chart },
+    { title: "Revenue", query, chart },
     options as never,
   ) as Promise<RunQueryOutput>;
 
-describe("run_query: SQL via MCP com gráfico escolhido pelo modelo (sem LLM)", () => {
-  it("exige title e chart com tipo válido", () => {
+describe("run_query: SQL via MCP with a chart picked by the model (no LLM)", () => {
+  it("requires title and a chart with a valid type", () => {
     assert.equal(runQueryInput.safeParse({ query: "SELECT 1" }).success, false);
     assert.equal(
       runQueryInput.safeParse({
@@ -52,7 +52,7 @@ describe("run_query: SQL via MCP com gráfico escolhido pelo modelo (sem LLM)", 
     );
   });
 
-  it("manda só o SQL para o MCP e devolve linhas + title + chart para a UI", async () => {
+  it("sends only the SQL to the MCP and returns rows + title + chart to the UI", async () => {
     const mcp = fakeMcp(() => ({
       text: JSON.stringify({
         columns: ["name", "revenue"],
@@ -66,12 +66,12 @@ describe("run_query: SQL via MCP com gráfico escolhido pelo modelo (sem LLM)", 
 
     assert.deepEqual(mcp.calls, [{ query: "SELECT name, revenue FROM games" }]);
     assert.equal(output.ok, true);
-    assert.equal(output.title, "Receita");
+    assert.equal(output.title, "Revenue");
     assert.deepEqual(output.chart, chart);
     assert.deepEqual(output.ok && output.rows, [["Palworld", 1.6e9]]);
   });
 
-  it("conta falhas e manda o modelo desistir depois do limite", async () => {
+  it("counts failures and tells the model to give up after the limit", async () => {
     const mcp = fakeMcp(() => ({
       isError: true,
       text: "Code: 47. Unknown identifier ownres",
@@ -86,10 +86,14 @@ describe("run_query: SQL via MCP com gráfico escolhido pelo modelo (sem LLM)", 
     }
     const gaveUp = await run(tool, "SELECT 1");
     assert.equal(!gaveUp.ok && gaveUp.gaveUp, true);
-    assert.equal(mcp.calls.length, 3, "a 4ª tentativa nem chega ao banco");
+    assert.equal(
+      mcp.calls.length,
+      3,
+      "the 4th attempt never reaches the database",
+    );
   });
 
-  it("tira host e versão do erro antes de mostrar na tela e mandar ao modelo", () => {
+  it("strips host and version from the error before showing it and sending it to the model", () => {
     const raw =
       "Code: 47. DB::Exception: Unknown identifier `publisher`. Maybe you meant: ['publishers']. (UNKNOWN_IDENTIFIER) (version 26.6.1.2455 (official build)) (for url https://abc123.eastus2.azure.clickhouse.cloud:8443)";
     const cleaned = cleanError(raw);

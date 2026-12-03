@@ -21,7 +21,7 @@ const STORAGE_KEY = "locale";
 const useLocaleState = () => {
   const [locale, setLocaleState] = useState<Locale>(defaultLocale);
 
-  // a escolha salva só é lida no navegador, depois da hidratação (o servidor sempre renderiza pt-BR)
+  // the saved choice is only read in the browser, after hydration (the server always renders pt-BR)
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -59,7 +59,7 @@ export const LocaleProvider = ({ children }: { children: ReactNode }) => {
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 };
 
-// { locale, setLocale, t (textos), fmt (números/moeda no formato do idioma) }
+// { locale, setLocale, t (texts), fmt (numbers/currency in the language's format) }
 export const useI18n = () => {
   const context = useContext(I18nContext);
   if (!context)

@@ -19,8 +19,8 @@ type ScatterInput = {
   signal?: AbortSignal;
 };
 
-// Um ponto por jogo. O navegador não aguenta 120 mil pontos,
-// então a amostragem acontece NO BANCO (determinística, por hash do app_id)
+// One point per game. The browser cannot handle 120k points,
+// so sampling happens IN THE DATABASE (deterministic, by app_id hash)
 export const compareScatter = ({
   x,
   y,

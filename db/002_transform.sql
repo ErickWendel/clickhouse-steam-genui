@@ -1,19 +1,19 @@
--- ELT: toda a limpeza acontece aqui, dentro do ClickHouse.
--- Recria a tabela limpa a partir de games_raw (rodar de novo = reconstruir, sem reingerir)
--- Os COMMENTs ficam no próprio banco: a tool describe_schema lê de system.columns
+-- ELT: all the cleaning happens here, inside ClickHouse.
+-- Rebuilds the clean table from games_raw (running it again = rebuild, no re-ingestion)
+-- The COMMENTs live in the database itself: the describe_schema tool reads them from system.columns
 DROP VIEW IF EXISTS steam.tag_pairs_mv;
 DROP TABLE IF EXISTS steam.tag_pairs;
 DROP TABLE IF EXISTS steam.games;
 
 CREATE TABLE steam.games
 (
-    app_id             UInt32 COMMENT 'id do jogo na Steam (chave de todas as tabelas)',
+    app_id             UInt32 COMMENT 'Steam game id (key for every table)',
     name               String,
     release_date       Date,
     release_year       UInt16,
-    price              Float32 COMMENT 'preço cheio em US$ (sem o desconto do dia da coleta)',
-    price_current      Float32 COMMENT 'preço no dia da coleta',
-    discount           UInt8 COMMENT '% de desconto no dia da coleta',
+    price              Float32 COMMENT 'full price in US$ (without the discount on the day the data was collected)',
+    price_current      Float32 COMMENT 'price on the day the data was collected',
+    discount           UInt8 COMMENT 'discount % on the day the data was collected',
     is_free            Bool,
     required_age       UInt8,
     short_description  String,
@@ -22,50 +22,50 @@ CREATE TABLE steam.games
     mac                Bool,
     linux              Bool,
     platforms          Array(LowCardinality(String)) COMMENT 'Windows/Mac/Linux',
-    metacritic_score   UInt8 COMMENT '0 = sem nota',
+    metacritic_score   UInt8 COMMENT '0 = no score',
     positive           UInt32,
     negative           UInt32,
     total_reviews      UInt32,
-    rating             Nullable(Float32) COMMENT '% de reviews positivas (bruto)',
-    score              Nullable(Float32) COMMENT 'nota ajustada pelo nº de reviews (SteamDB); use para rankings de avaliação',
-    -- o dataset não tem receita e o SteamSpy só dá faixas de donos, que empatam muitos jogos
-    est_revenue        Float64 COMMENT 'receita estimada (Boxleiter: reviews × 30 × preço cheio); grátis = 0',
-    owners_min         UInt64 COMMENT 'faixa de donos do SteamSpy; 0 = sem dado',
+    rating             Nullable(Float32) COMMENT '% of positive reviews (raw)',
+    score              Nullable(Float32) COMMENT 'score adjusted by the number of reviews (SteamDB); use it for rating rankings',
+    -- the dataset has no revenue and SteamSpy only gives owner ranges, which tie many games
+    est_revenue        Float64 COMMENT 'estimated revenue (Boxleiter: reviews × 30 × full price); free = 0',
+    owners_min         UInt64 COMMENT 'SteamSpy owner range; 0 = no data',
     owners_max         UInt64,
     owners_mid         UInt64,
-    peak_ccu           UInt32 COMMENT 'pico de jogadores simultâneos; 0 = sem dado',
+    peak_ccu           UInt32 COMMENT 'peak concurrent players; 0 = no data',
     achievements       UInt32,
     recommendations    UInt32,
-    playtime_hours     Float32 COMMENT 'mediana de horas jogadas; 0 = sem dado',
-    developers         Array(String) COMMENT 'join com companies.name via arrayJoin',
-    publishers         Array(String) COMMENT 'join com companies.name via arrayJoin',
+    playtime_hours     Float32 COMMENT 'median hours played; 0 = no data',
+    developers         Array(String) COMMENT 'join with companies.name via arrayJoin',
+    publishers         Array(String) COMMENT 'join with companies.name via arrayJoin',
     genres             Array(LowCardinality(String)),
     categories         Array(LowCardinality(String)),
-    tags               Array(LowCardinality(String)) COMMENT 'só os nomes; votos em game_tags',
+    tags               Array(LowCardinality(String)) COMMENT 'names only; votes are in game_tags',
     languages          Array(LowCardinality(String)),
 
-    -- índices de "pulo": ajudam filtros como has(genres, 'RPG')
+    -- data skipping indexes: they speed up filters like has(genres, 'RPG')
     INDEX idx_genres genres TYPE bloom_filter GRANULARITY 4,
     INDEX idx_tags   tags   TYPE bloom_filter GRANULARITY 4
 )
 ENGINE = MergeTree
 ORDER BY (release_year, app_id)
-COMMENT 'um jogo por linha (tabela larga, desnormalizada)';
+COMMENT 'one game per row (wide, denormalized table)';
 
--- Pares de tags que aparecem juntas no mesmo jogo ("o que combina com Roguelike?").
--- A materialized view é um gatilho de INSERT: cada lote gravado em games gera os pares
--- e o SummingMergeTree soma as linhas com a mesma chave em segundo plano
+-- Pairs of tags that appear together on the same game ("what goes well with Roguelike?").
+-- The materialized view is an INSERT trigger: each batch written to games produces the pairs
+-- and SummingMergeTree sums rows with the same key in the background
 CREATE TABLE steam.tag_pairs
 (
-    tag_a    LowCardinality(String) COMMENT 'filtre por aqui: cada par aparece nas duas direções (a, b) e (b, a)',
+    tag_a    LowCardinality(String) COMMENT 'filter on this column: each pair appears in both directions (a, b) and (b, a)',
     tag_b    LowCardinality(String),
-    games    UInt64 COMMENT 'jogos com as duas tags',
-    reviews  UInt64 COMMENT 'soma de total_reviews desses jogos',
-    revenue  Float64 COMMENT 'soma de est_revenue desses jogos'
+    games    UInt64 COMMENT 'games with both tags',
+    reviews  UInt64 COMMENT 'sum of total_reviews for those games',
+    revenue  Float64 COMMENT 'sum of est_revenue for those games'
 )
 ENGINE = SummingMergeTree
 ORDER BY (tag_a, tag_b)
-COMMENT 'co-ocorrência de tags (materialized view sobre games). Ex: WHERE tag_a = ''Rogue-like'' GROUP BY tag_b ORDER BY sum(games) DESC. Sempre sum() com GROUP BY: linhas ainda não somadas podem se repetir';
+COMMENT 'tag co-occurrence (materialized view over games). E.g. WHERE tag_a = ''Rogue-like'' GROUP BY tag_b ORDER BY sum(games) DESC. Always use sum() with GROUP BY: rows not merged yet may repeat';
 
 CREATE MATERIALIZED VIEW steam.tag_pairs_mv TO steam.tag_pairs AS
 SELECT
@@ -75,14 +75,14 @@ SELECT
     total_reviews        AS reviews,
     est_revenue          AS revenue
 FROM steam.games
--- todas as combinações de 2 tags do jogo, nas duas direções:
--- assim "o que combina com X?" é só WHERE tag_a = 'X'
+-- every combination of 2 tags of the game, in both directions:
+-- so "what goes well with X?" is just WHERE tag_a = 'X'
 ARRAY JOIN arrayFilter(p -> p.1 != p.2,
                        arrayFlatten(arrayMap(a -> arrayMap(b -> (a, b), tags), tags))) AS pair;
 
 INSERT INTO steam.games
 WITH
-    -- release_date pode vir como texto ("Oct 21, 2008") ou como objeto {date, coming_soon}
+    -- release_date may come as text ("Oct 21, 2008") or as an object {date, coming_soon}
     if(JSONType(raw, 'release_date') = 'Object',
        JSONExtractString(raw, 'release_date', 'date'),
        JSONExtractString(raw, 'release_date')) AS release_text,
@@ -96,24 +96,24 @@ WITH
     JSONExtractUInt(raw, 'negative') AS neg,
     if(pos + neg > 0, pos / (pos + neg), NULL) AS raw_rating,
 
-    -- o "price" do dataset já vem COM o desconto do dia (Terraria: 4.99 com 50% off).
-    -- Preço cheio = preço / (1 - desconto)
+    -- the dataset "price" already INCLUDES the discount of the day (Terraria: 4.99 at 50% off).
+    -- Full price = price / (1 - discount)
     JSONExtractFloat(raw, 'price') AS current_price,
     toUInt8(least(JSONExtractUInt(raw, 'discount'), 99)) AS discount_pct,
     current_price / (1 - discount_pct / 100) AS raw_full_price,
-    -- a divisão dá centavos tortos (4.99 / 0.5 = 9.98): volta para o ".99" da Steam se estiver perto
+    -- the division gives odd cents (4.99 / 0.5 = 9.98): snap back to Steam's ".99" when close
     if(discount_pct > 0 AND abs(ceil(raw_full_price) - 0.01 - raw_full_price) < 0.05,
        ceil(raw_full_price) - 0.01,
        round(raw_full_price, 2)) AS full_price,
 
     JSONExtract(raw, 'genres', 'Array(String)') AS genre_list,
 
-    -- tags é um objeto {"Indie": 120, "RPG": 80}: as chaves viram um Array
+    -- tags is an object {"Indie": 120, "RPG": 80}: the keys become an Array
     if(JSONType(raw, 'tags') = 'Array',
        JSONExtract(raw, 'tags', 'Array(String)'),
        JSONExtractKeys(raw, 'tags')) AS tag_list,
 
-    -- idiomas podem vir como lista ou como texto separado por vírgula
+    -- languages may come as a list or as comma-separated text
     if(JSONType(raw, 'supported_languages') = 'Array',
        JSONExtract(raw, 'supported_languages', 'Array(String)'),
        splitByRegexp(',\\s*', JSONExtractString(raw, 'supported_languages'))) AS language_list
@@ -125,8 +125,8 @@ SELECT
     full_price                                               AS price,
     current_price                                            AS price_current,
     discount_pct                                             AS discount,
-    -- o dataset não tem is_free: é grátis se for do gênero Free To Play, ou se custa 0
-    -- e tem pacote na loja (sem pacote = fora de venda, ex: GTA V Legacy -> preço desconhecido)
+    -- the dataset has no is_free: a game is free if its genre is Free To Play, or if it costs 0
+    -- and has a package in the store (no package = not for sale, e.g. GTA V Legacy -> unknown price)
     has(genre_list, 'Free To Play')
       OR (current_price = 0 AND notEmpty(JSONExtractArrayRaw(raw, 'packages'))) AS is_free,
     toUInt8(least(JSONExtractUInt(raw, 'required_age'), 255)) AS required_age,
@@ -141,10 +141,10 @@ SELECT
     neg                                                      AS negative,
     pos + neg                                                AS total_reviews,
     raw_rating                                               AS rating,
-    -- nota ajustada do SteamDB: puxa para 50% quem tem poucas reviews.
-    -- 96 positivas / 0 negativas: 100% -> ~87%. CS2 (8,8 mi, 86,7%) continua ~86%
+    -- SteamDB adjusted score: pulls games with few reviews towards 50%.
+    -- 96 positive / 0 negative: 100% -> ~87%. CS2 (8.8M, 86.7%) stays at ~86%
     if(pos + neg > 0, raw_rating - (raw_rating - 0.5) * pow(2, -log10(pos + neg + 1)), NULL) AS score,
-    -- jogos grátis ou sem preço conhecido: 0 (a receita deles vem de microtransações, fora do dataset)
+    -- free games or games without a known price: 0 (their revenue comes from microtransactions, not in the dataset)
     if(is_free OR full_price = 0, 0, (pos + neg) * 30 * full_price) AS est_revenue,
     owners[1]                                                AS owners_min,
     owners[2]                                                AS owners_max,
@@ -160,8 +160,8 @@ SELECT
     tag_list                                                 AS tags,
     arrayFilter(x -> x != '', language_list)                 AS languages
 FROM steam.games_raw
--- fora: sem nome, sem data válida, builds de teste sem desenvolvedora ("Playtest")
--- e lançamentos com data no futuro
+-- excluded: no name, no valid date, test builds without a developer ("Playtest")
+-- and releases dated in the future
 WHERE name != '' AND release_year >= 1997 AND notEmpty(developers) AND release_date <= today();
 
 OPTIMIZE TABLE steam.games FINAL;

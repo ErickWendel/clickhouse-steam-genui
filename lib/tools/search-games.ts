@@ -7,11 +7,11 @@ import { filtersSchema } from "../queries/filters.ts";
 import { searchGames } from "../queries/games.ts";
 
 export const searchGamesInput = z.object({
-  title: z.string().describe("Título curto da busca, no idioma da resposta"),
+  title: z.string().describe("Short search title, in the response language"),
   sortBy: z
     .enum(gameFieldKeys)
     .default("reviews")
-    .describe("Ordenação (sempre do maior para o menor)"),
+    .describe("Sorting (always highest to lowest)"),
   limit: z.number().int().min(1).max(config.queries.maxGames).default(12),
   filters: filtersSchema.optional(),
 });
@@ -20,7 +20,7 @@ export type SearchGamesInput = z.infer<typeof searchGamesInput>;
 
 export const searchGamesTool = tool({
   description:
-    "Busca jogos específicos com filtros combinados (preço, gênero, tag, plataforma, ano...). Renderiza uma grade de cards com capa.",
+    "Searches specific games with combined filters (price, genre, tag, platform, year...). Renders a grid of cards with cover art.",
   inputSchema: searchGamesInput,
   execute: async (input, { abortSignal }): Promise<SearchOutput> => {
     const result = await searchGames({ ...input, signal: abortSignal });
@@ -39,7 +39,7 @@ export const searchGamesTool = tool({
           rating,
           release_year,
         })),
-      note: "O usuário já está vendo os cards. Comente em 1-2 frases.",
+      note: "The user is already seeing the cards. Comment in 1-2 sentences.",
     },
   }),
 });

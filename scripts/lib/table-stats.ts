@@ -8,7 +8,7 @@ type TableStats = {
   ratio: number;
 };
 
-// Mostra quantas linhas e quanto a compressão economizou em cada tabela
+// Shows how many rows each table has and how much compression saved
 export const printTableStats = async (client: ClickHouseClient) => {
   const result = await client.query({
     query: `

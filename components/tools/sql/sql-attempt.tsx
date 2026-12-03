@@ -7,7 +7,7 @@ import type { RunQueryOutput } from "../types";
 
 type Failure = Extract<RunQueryOutput, { ok: false }>;
 
-// Tentativa que falhou: card pequeno e recolhido. O modelo lê o erro e tenta de novo.
+// Failed attempt: small, collapsed card. The model reads the error and tries again.
 export const SqlAttempt = ({ output }: { output: Failure }) => {
   const { t } = useI18n();
   return (

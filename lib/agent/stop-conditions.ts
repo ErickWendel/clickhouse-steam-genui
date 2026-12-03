@@ -1,8 +1,8 @@
 import type { StopCondition, ToolSet } from "ai";
 
-// Para o loop do agente quando ele já comentou o resultado e mostrou os próximos passos.
-// Sem isso, depois de suggest_next_steps viria mais uma chamada ao LLM só para encerrar.
-// Se o modelo sugerir antes de comentar, o loop continua para ele escrever o comentário.
+// Stops the agent loop once it has commented on the result and shown the next steps.
+// Without it, suggest_next_steps would be followed by one more LLM call just to finish.
+// If the model suggests before commenting, the loop goes on so it writes the comment.
 export const finishedWithSuggestions: StopCondition<ToolSet> = ({ steps }) => {
   const suggested = steps
     .at(-1)

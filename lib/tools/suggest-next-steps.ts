@@ -8,48 +8,44 @@ export const suggestNextStepsInput = z.object({
         label: z
           .string()
           .describe(
-            "Texto curto do botão, no idioma da resposta (até 6 palavras)",
+            "Short button text, in the response language (up to 6 words)",
           ),
         prompt: z
           .string()
-          .describe(
-            "Pergunta completa enviada ao clicar, no idioma da resposta",
-          ),
+          .describe("Full question sent on click, in the response language"),
       }),
     )
     .min(2)
     .max(3)
     .describe(
-      "Correlações interessantes para explorar a partir do resultado atual (outra métrica, outro recorte, comparação, evolução no tempo)",
+      "Interesting correlations to explore from the current result (another metric, another slice, comparison, evolution over time)",
     ),
   question: z
     .object({
       text: z
         .string()
         .describe(
-          'Pergunta de sim/não ao usuário, ex: "Quer ver como esses publishers evoluíram por ano?"',
+          'Yes/no question to the user, e.g. "Want to see how these publishers evolved per year?"',
         ),
       yesPrompt: z
         .string()
-        .describe("Pedido completo enviado se o usuário clicar em Sim"),
+        .describe("Full request sent if the user clicks Yes"),
     })
     .optional()
-    .describe(
-      "Opcional: uma pergunta direta que o usuário responde com sim ou não",
-    ),
+    .describe("Optional: a direct question the user answers with yes or no"),
 });
 
 export type SuggestNextStepsInput = z.infer<typeof suggestNextStepsInput>;
 
-// Não consulta nada: a "execução" é desenhar os botões na UI.
-// É a última tool da resposta (o loop do agente para depois dela).
+// Queries nothing: "executing" means drawing the buttons in the UI.
+// It is the last tool of the answer (the agent loop stops after it).
 export const suggestNextStepsTool = tool({
   description:
-    "Depois de mostrar e comentar um gráfico, sugere próximos passos clicáveis e, se fizer sentido, uma pergunta de sim/não. Chame por último, depois do seu comentário.",
+    "After showing and commenting on a chart, suggests clickable next steps and, when it makes sense, a yes/no question. Call it last, after your comment.",
   inputSchema: suggestNextStepsInput,
   execute: async (input) => input,
   toModelOutput: () => ({
     type: "text",
-    value: "Sugestões exibidas. Encerre a resposta.",
+    value: "Suggestions shown. End the answer.",
   }),
 });

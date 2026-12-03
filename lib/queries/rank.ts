@@ -9,7 +9,7 @@ import {
 } from "./catalog.ts";
 import { buildWhere, type Filters } from "./filters.ts";
 
-// app_id só vem quando a dimensão é "game" (para o clique abrir a ficha do jogo)
+// app_id only comes when the dimension is "game" (so a click opens the game detail)
 export type RankRow = { label: string; value: number; app_id?: number };
 
 type RankInput = {
@@ -20,7 +20,7 @@ type RankInput = {
   signal?: AbortSignal;
 };
 
-// Top N de uma dimensão (gênero, tag, publisher...) por uma métrica
+// Top N of a dimension (genre, tag, publisher...) by a metric
 export const rankBy = ({
   dimension,
   metric,
@@ -29,11 +29,11 @@ export const rankBy = ({
   signal,
 }: RankInput) => {
   const { where, params } = buildWhere(filters);
-  // médias com poucos jogos no grupo distorcem o ranking
+  // averages over groups with few games distort the ranking
   const minGroup =
     isAverage(metric) && dimension !== "game" ? "AND count() >= 20" : "";
 
-  // ranking de jogos leva o app_id junto: o clique na barra abre a ficha do jogo
+  // a ranking of games carries the app_id: clicking the bar opens the game detail
   const appId = dimension === "game" ? ", any(app_id) AS app_id" : "";
 
   const sql = `

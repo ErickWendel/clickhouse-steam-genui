@@ -21,7 +21,7 @@ type ToolCardProps = {
   children: ReactNode;
 };
 
-// Moldura comum de todo card de generative UI: título, conteúdo e rodapé do ClickHouse
+// Shared frame for every generative UI card: title, content and ClickHouse footer
 export const ToolCard = ({
   title,
   badge,

@@ -1,7 +1,7 @@
 CREATE DATABASE IF NOT EXISTS steam;
 
--- Camada "raw" do ELT: o Node só transporta, sem nenhuma lógica.
--- Cada linha é um jogo do games.json, guardado como texto JSON.
+-- "Raw" layer of the ELT: Node only moves the data, with no logic at all.
+-- Each row is one game from games.json, stored as JSON text.
 CREATE TABLE IF NOT EXISTS steam.games_raw
 (
     app_id UInt32,
@@ -10,4 +10,4 @@ CREATE TABLE IF NOT EXISTS steam.games_raw
 ENGINE = MergeTree
 ORDER BY app_id;
 
--- A tabela limpa (steam.games) é criada e preenchida por 002_transform.sql
+-- The clean table (steam.games) is created and filled by 002_transform.sql

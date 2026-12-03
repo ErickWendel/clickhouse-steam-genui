@@ -4,7 +4,7 @@ import { ZapIcon } from "lucide-react";
 import { useI18n } from "@/components/i18n/locale-provider";
 import type { QueryStats } from "./types";
 
-// Números reportados pelo próprio ClickHouse (header X-ClickHouse-Summary)
+// Numbers reported by ClickHouse itself (X-ClickHouse-Summary header)
 export const StatsFooter = ({ stats }: { stats: QueryStats }) => {
   const { t, fmt } = useI18n();
   return (

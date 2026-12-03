@@ -1,7 +1,7 @@
 "use client";
 
-// Generative UI: cada tool do servidor (lib/tools) ganha um componente com o MESMO nome.
-// As tools rodam no backend (type: 'backend'); aqui só dizemos como desenhar o resultado.
+// Generative UI: each server tool (lib/tools) gets a component with the SAME name.
+// Tools run on the backend (type: 'backend'); here we only say how to render the result.
 import type { ToolCallMessagePartProps, Toolkit } from "@assistant-ui/react";
 import type { ComponentType } from "react";
 import { RankChart } from "./charts/rank-chart";
@@ -17,7 +17,7 @@ import { ToolFallback } from "@/components/assistant-ui/elements/tool-fallback.a
 import { useI18n } from "@/components/i18n/locale-provider";
 import type { Messages } from "@/lib/i18n/index.ts";
 
-// erro de validação do zod, exceção da tool... vira texto legível
+// zod validation error, tool exception... becomes readable text
 const errorMessage = (error: unknown, fallback: string): string => {
   if (typeof error === "string") return error;
   if (error && typeof error === "object") {
@@ -34,8 +34,8 @@ const errorMessage = (error: unknown, fallback: string): string => {
   return fallback;
 };
 
-// Igual ChatGPT/Claude: bloco recolhível "Usou a ferramenta: rank_by" (expande para ver os parâmetros)
-// e, logo abaixo, o componente com o resultado. Também trata rodando, erro e cancelado.
+// Like ChatGPT/Claude: a collapsible "Used tool: rank_by" block (expand to see the parameters)
+// and, right below, the component with the result. Also handles running, error and cancelled.
 type ToolKey = keyof Messages["tool"]["loading"];
 
 const render = <T,>(Component: ComponentType<{ output: T }>, key: ToolKey) =>
@@ -83,7 +83,7 @@ const render = <T,>(Component: ComponentType<{ output: T }>, key: ToolKey) =>
     );
   };
 
-// Próximos passos: sem moldura nem bloco "Usou a ferramenta", só os botões no fim da resposta
+// Next steps: no frame and no "Used tool" block, just the buttons at the end of the answer
 const NextStepsRender = ({
   result,
   status,

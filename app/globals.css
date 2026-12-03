@@ -172,7 +172,7 @@
   }
 }
 
-/* sem contorno de foco ao clicar nos gráficos (drill-down) */
+/* no focus outline when clicking charts (drill-down) */
 .recharts-wrapper *:focus,
 .recharts-surface:focus {
   outline: none;

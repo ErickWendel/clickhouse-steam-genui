@@ -9,16 +9,12 @@ import { summarizeForModel } from "./model-output.ts";
 
 export const trendOverTimeInput = z
   .object({
-    title: z
-      .string()
-      .describe("Título curto do gráfico, no idioma da resposta"),
+    title: z.string().describe("Short chart title, in the response language"),
     metric: z.enum(metricKeys),
     seriesBy: z
       .enum(["genre", "tag", "category", "publisher", "developer", "platform"])
       .optional()
-      .describe(
-        "Quebra em uma linha por gênero/tag... Omita para uma linha só",
-      ),
+      .describe("Splits into one line per genre/tag... Omit for a single line"),
     seriesLimit: z
       .number()
       .int()
@@ -28,12 +24,12 @@ export const trendOverTimeInput = z
     variant: z
       .enum(["line", "area", "stacked-area"])
       .default("line")
-      .describe("stacked-area só faz sentido com seriesBy"),
+      .describe("stacked-area only makes sense with seriesBy"),
     filters: filtersSchema.optional(),
   })
   .refine((input) => input.variant !== "stacked-area" || input.seriesBy, {
     message:
-      "stacked-area precisa de seriesBy. Use line ou area para uma série só.",
+      "stacked-area needs seriesBy. Use line or area for a single series.",
     path: ["variant"],
   });
 
@@ -41,7 +37,7 @@ export type TrendOverTimeInput = z.infer<typeof trendOverTimeInput>;
 
 export const trendOverTimeTool = tool({
   description:
-    "Evolução ano a ano de uma métrica (lançamentos, donos, avaliação...), opcionalmente uma linha por gênero/tag. Renderiza linha ou área.",
+    "Year-by-year evolution of a metric (releases, owners, rating...), optionally one line per genre/tag. Renders a line or area chart.",
   inputSchema: trendOverTimeInput,
   execute: async (input, { abortSignal }): Promise<TrendOutput> => {
     const result = await trendOverTime({ ...input, signal: abortSignal });

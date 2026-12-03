@@ -1,11 +1,11 @@
-// Cria as tabelas e o usuário somente leitura no ClickHouse Cloud
-// uso: npm run db:setup
+// Creates the tables and the read-only user in ClickHouse Cloud
+// usage: npm run db:setup
 import { createAdminClient } from "../lib/clickhouse/client.ts";
+import { getEnv } from "../lib/env.ts";
 import { runSqlFile } from "./lib/run-sql-file.ts";
 
-const agentPassword = process.env.CLICKHOUSE_AGENT_PASSWORD;
-if (!agentPassword)
-  throw new Error("CLICKHOUSE_AGENT_PASSWORD não definido no .env");
+// validates the whole .env before touching the database
+const { CLICKHOUSE_AGENT_PASSWORD: agentPassword } = getEnv();
 
 const client = createAdminClient();
 
@@ -18,4 +18,4 @@ await runSqlFile(client, "db/003_readonly_user.sql", {
 });
 
 await client.close();
-console.log("✅ banco pronto. Próximo passo: npm run ingest");
+console.log("✅ database ready. Next step: npm run ingest");

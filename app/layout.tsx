@@ -18,10 +18,10 @@ const ibmPlexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: "Steam Analyst · ClickHouse + Generative UI",
-  description: "Chat com gráficos clicáveis sobre ~120 mil jogos da Steam",
+  description: "Chat with clickable charts about ~120k Steam games",
 };
 
-// aplica o tema salvo (ou o do sistema) antes da primeira pintura: sem "piscar" claro->escuro
+// applies the saved (or system) theme before first paint: no light->dark flash
 const themeScript = `try{const t=localStorage.getItem('theme')??(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.classList.toggle('dark',t==='dark')}catch{}`;
 
 export default function RootLayout({

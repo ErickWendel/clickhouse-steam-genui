@@ -11,11 +11,11 @@ export const SqlResult = ({ output }: { output: RunQueryOutput }) => {
   const { t, fmt } = useI18n();
   if (!output.ok) return <SqlAttempt output={output} />;
 
-  // números longos (59.9900016784668) viram 59,99 / 59.99 conforme o idioma
+  // long numbers (59.9900016784668) become 59,99 / 59.99 depending on the language
   const formatCell = (cell: unknown) =>
     typeof cell === "number" ? fmt.number(cell) : String(cell);
 
-  // [["Palworld", 22.4], ...] -> [{ name: "Palworld", price: 22.4 }, ...] (formato do Recharts)
+  // [["Palworld", 22.4], ...] -> [{ name: "Palworld", price: 22.4 }, ...] (Recharts format)
   const rows = output.rows.map((row) =>
     Object.fromEntries(output.columns.map((col, i) => [col, row[i]])),
   );

@@ -5,7 +5,7 @@ import { TooltipIconButton } from "@/components/assistant-ui/elements/tooltip-ic
 import { useAutoSendDictation } from "@/hooks/use-auto-send-dictation";
 import { useI18n } from "@/components/i18n/locale-provider";
 
-// Aparece ao lado do microfone enquanto grava: descarta o áudio sem enviar
+// Shown next to the microphone while recording: discards the audio without sending
 export const DictationControls = () => {
   const { isDictating, discard } = useAutoSendDictation();
   const { t } = useI18n();

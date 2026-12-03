@@ -115,7 +115,7 @@ ${colorConfig
 
 const ChartTooltip = RechartsPrimitive.Tooltip;
 
-// números no idioma escolhido no app (o LocaleProvider atualiza o <html lang>)
+// numbers in the app's chosen language (LocaleProvider updates <html lang>)
 const pageLocale = () =>
   typeof document === "undefined"
     ? undefined

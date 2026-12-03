@@ -3,7 +3,7 @@
 import { locales, messages, type Locale } from "@/lib/i18n/index.ts";
 import { useI18n } from "./locale-provider";
 
-// Bandeira + sigla no cabeçalho; ao abrir, o nome completo de cada idioma
+// Flag + code in the header; when opened, each language's full name
 export const LanguageSelect = () => {
   const { locale, setLocale, t } = useI18n();
 

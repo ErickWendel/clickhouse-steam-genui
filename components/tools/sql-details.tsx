@@ -8,7 +8,7 @@ type SqlDetailsProps = {
   params?: Record<string, unknown>;
 };
 
-// "Ver SQL": mostra a query que rodou de verdade no ClickHouse
+// "View SQL": shows the query that actually ran on ClickHouse
 export const SqlDetails = ({ sql, params }: SqlDetailsProps) => {
   const { t } = useI18n();
   return (

@@ -9,7 +9,7 @@ import { SqlDetails } from "../sql-details";
 import { StatsFooter } from "../stats-footer";
 import type { Drilldown } from "./use-drilldown";
 
-// Resultado do clique, exibido dentro do mesmo card (logo abaixo do gráfico)
+// Click result, shown inside the same card (right below the chart)
 export const DrilldownPanel = ({ drilldown }: { drilldown: Drilldown }) => {
   const { state, open, cancel } = drilldown;
   const { t } = useI18n();

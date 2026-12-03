@@ -1,28 +1,30 @@
-// MCP oficial do ClickHouse via stdio: o próprio app inicia o processo (uvx),
-// igual aos exemplos da pós com npx. Nada de serviço extra para subir.
+// Official ClickHouse MCP server over stdio: the app itself starts the process (uvx).
+// No extra service to run.
 // https://github.com/ClickHouse/mcp-clickhouse
 import { createMCPClient, type MCPClient } from "@ai-sdk/mcp";
 import { StdioMCPTransport } from "@ai-sdk/mcp/mcp-stdio";
 import { config } from "../../config.ts";
+import { getEnv } from "../env.ts";
 
 let clientPromise: Promise<MCPClient> | undefined;
 
 const mcpEnv = () => {
-  const url = new URL(process.env.CLICKHOUSE_URL ?? "");
+  const env = getEnv();
+  const url = new URL(env.CLICKHOUSE_URL);
   return {
-    // só o necessário: o processo filho não recebe os outros segredos do .env
+    // only what's needed: the child process doesn't get the other secrets from .env
     PATH: process.env.PATH ?? "",
     HOME: process.env.HOME ?? "",
     CLICKHOUSE_HOST: url.hostname,
     CLICKHOUSE_PORT: url.port || "8443",
     CLICKHOUSE_SECURE: String(url.protocol === "https:"),
     CLICKHOUSE_USER: config.clickhouse.agentUser,
-    CLICKHOUSE_PASSWORD: process.env.CLICKHOUSE_AGENT_PASSWORD ?? "",
+    CLICKHOUSE_PASSWORD: env.CLICKHOUSE_AGENT_PASSWORD,
     CLICKHOUSE_DATABASE: config.clickhouse.database,
   };
 };
 
-// Um único processo MCP reaproveitado entre as requisições
+// A single MCP process reused across requests
 const getClient = () => {
   clientPromise ??= createMCPClient({
     transport: new StdioMCPTransport({
@@ -30,11 +32,11 @@ const getClient = () => {
       args: config.mcp.args,
       env: mcpEnv(),
     }),
-    // handshake clássico (initialize): na 1ª execução o uvx ainda está baixando o pacote
-    // e a sondagem de protocolo do AI SDK estoura o tempo
+    // classic handshake (initialize): on the first run uvx is still downloading the package
+    // and the AI SDK protocol probe times out
     protocolVersionDiscovery: false,
   }).catch((error) => {
-    clientPromise = undefined; // tenta de novo na próxima mensagem
+    clientPromise = undefined; // retry on the next message
     throw error;
   });
   return clientPromise;
@@ -42,11 +44,11 @@ const getClient = () => {
 
 export const getClickHouseMcpTools = async () => {
   const tools = await (await getClient()).tools();
-  // do MCP usamos só o run_query; o schema vem da nossa describe_schema (com as chaves de JOIN)
+  // we only use run_query from the MCP; the schema comes from our describe_schema (with JOIN keys)
   const { run_query } = tools;
   if (!run_query) {
     throw new Error(
-      `MCP do ClickHouse não expôs run_query (recebido: ${Object.keys(tools).join(", ")})`,
+      `The ClickHouse MCP server did not expose run_query (got: ${Object.keys(tools).join(", ")})`,
     );
   }
   return { runQuery: run_query };

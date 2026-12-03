@@ -81,7 +81,7 @@ export const ScatterChart = ({ output }: { output: ScatterOutput }) => {
               position: "insideLeft",
             }}
           />
-          {/* bubble: o tamanho do ponto vira uma terceira métrica */}
+          {/* bubble: the point size becomes a third metric */}
           <ZAxis
             type="number"
             dataKey="size"

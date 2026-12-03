@@ -37,7 +37,7 @@ export const TrendChart = ({ output }: { output: TrendOutput }) => {
     ]),
   );
 
-  // clique em um ano -> jogos daquele ano no mesmo recorte de filtros
+  // click a year -> games from that year with the same filters
   const onSelectYear = (year: unknown) => {
     if (year === undefined || year === null) return;
     const filters = {
@@ -77,7 +77,7 @@ export const TrendChart = ({ output }: { output: TrendOutput }) => {
           onClick={(state) => onSelectYear(state?.activeLabel)}
         >
           {axes}
-          {/* cor direta: nomes de série como "Free To Play" não viram variável CSS válida */}
+          {/* direct color: series names like "Free To Play" are not valid CSS variables */}
           {output.series.map((name, i) =>
             isArea ? (
               <Area

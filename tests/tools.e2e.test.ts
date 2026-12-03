@@ -13,7 +13,7 @@ import {
   trendOverTimeTool,
 } from "../lib/tools/trend-over-time.ts";
 
-// As tools são testadas direto, sem LLM: determinístico e rápido
+// Tools are tested directly, without an LLM: deterministic and fast
 type AnyTool = { execute?: Function; toModelOutput?: Function };
 const options = { toolCallId: "test", messages: [], abortSignal: undefined };
 
@@ -26,20 +26,20 @@ const modelOutput = (tool: AnyTool, input: unknown, output: unknown) =>
     value: Record<string, unknown>;
   };
 
-describe("Tools de generative UI (sem LLM)", () => {
+describe("Generative UI tools (no LLM)", () => {
   after(() => getAgentClient().close());
 
-  describe("validação com zod", () => {
-    it("rejeita métrica que não existe", () => {
+  describe("zod validation", () => {
+    it("rejects a metric that does not exist", () => {
       const parsed = rankByInput.safeParse({
         title: "x",
         dimension: "genre",
-        metric: "lucro",
+        metric: "profit",
       });
       assert.equal(parsed.success, false);
     });
 
-    it("rejeita pizza com fatias demais", () => {
+    it("rejects a pie with too many slices", () => {
       const parsed = rankByInput.safeParse({
         title: "x",
         dimension: "genre",
@@ -48,10 +48,10 @@ describe("Tools de generative UI (sem LLM)", () => {
         limit: 20,
       });
       assert.equal(parsed.success, false);
-      assert.match(parsed.error!.issues[0].message, /pizza/i);
+      assert.match(parsed.error!.issues[0].message, /pie/i);
     });
 
-    it("rejeita stacked-area sem seriesBy e scatter com eixos iguais", () => {
+    it("rejects stacked-area without seriesBy and scatter with equal axes", () => {
       assert.equal(
         trendOverTimeInput.safeParse({
           title: "x",
@@ -67,7 +67,7 @@ describe("Tools de generative UI (sem LLM)", () => {
       );
     });
 
-    it("aplica defaults (variant, limit)", () => {
+    it("applies defaults (variant, limit)", () => {
       const parsed = rankByInput.parse({
         title: "x",
         dimension: "tag",
@@ -78,10 +78,10 @@ describe("Tools de generative UI (sem LLM)", () => {
     });
   });
 
-  describe("execute: a UI recebe todas as linhas", () => {
+  describe("execute: the UI gets every row", () => {
     it("rank_by", async () => {
       const input = rankByInput.parse({
-        title: "Gêneros",
+        title: "Genres",
         dimension: "genre",
         metric: "games",
         limit: 8,
@@ -95,11 +95,11 @@ describe("Tools de generative UI (sem LLM)", () => {
 
       assert.equal(output.rows.length, 8);
       assert.equal(output.variant, "bar");
-      assert.equal(output.metricLabel, "Jogos");
+      assert.equal(output.metricLabel, "Games");
       assert.ok(output.sql.includes("arrayJoin(genres)"));
     });
 
-    it("trend_over_time e compare_scatter", async () => {
+    it("trend_over_time and compare_scatter", async () => {
       const trend = await run<{ rows: unknown[]; series: string[] }>(
         trendOverTimeTool,
         trendOverTimeInput.parse({
@@ -116,14 +116,14 @@ describe("Tools de generative UI (sem LLM)", () => {
         compareScatterInput.parse({ title: "s", x: "price", y: "rating" }),
       );
       assert.ok(scatter.rows.length > 100);
-      assert.equal(scatter.xLabel, "Preço (US$)");
+      assert.equal(scatter.xLabel, "Price (US$)");
     });
   });
 
-  describe("toModelOutput: o modelo recebe só um resumo", () => {
-    it("rank_by manda amostra pequena, sem as linhas completas", async () => {
+  describe("toModelOutput: the model only gets a summary", () => {
+    it("rank_by sends a small sample, without the full rows", async () => {
       const input = rankByInput.parse({
-        title: "Jogos",
+        title: "Games",
         dimension: "game",
         metric: "reviews",
         limit: 25,
@@ -135,13 +135,10 @@ describe("Tools de generative UI (sem LLM)", () => {
       assert.equal(summary.type, "json");
       assert.equal(summary.value.totalRows, 25);
       assert.equal((summary.value.sample as unknown[]).length, 5);
-      assert.ok(
-        !("rows" in summary.value),
-        "linhas completas não vão para o modelo",
-      );
+      assert.ok(!("rows" in summary.value), "full rows do not go to the model");
     });
 
-    it("compare_scatter não manda nenhum ponto, só médias", async () => {
+    it("compare_scatter sends no points, only averages", async () => {
       const input = compareScatterInput.parse({
         title: "s",
         x: "price",
@@ -152,14 +149,11 @@ describe("Tools de generative UI (sem LLM)", () => {
 
       assert.equal((summary.value.sample as unknown[]).length, 0);
       assert.equal(typeof summary.value.avgX, "number");
-      assert.ok(
-        JSON.stringify(summary).length < 1000,
-        "resumo deve ser pequeno",
-      );
+      assert.ok(JSON.stringify(summary).length < 1000, "summary must be small");
     });
 
-    it("search_games manda só 5 jogos com campos essenciais", async () => {
-      const input = { title: "busca", sortBy: "reviews" as const, limit: 12 };
+    it("search_games sends only 5 games with essential fields", async () => {
+      const input = { title: "search", sortBy: "reviews" as const, limit: 12 };
       const output = await run<{ rows: unknown[] }>(searchGamesTool, input);
       const summary = modelOutput(searchGamesTool, input, output);
 
@@ -172,8 +166,8 @@ describe("Tools de generative UI (sem LLM)", () => {
     });
   });
 
-  describe("show_game: pergunta sobre UM jogo mostra só a ficha", () => {
-    it("exige name ou sortBy", () => {
+  describe("show_game: a question about ONE game shows only its card", () => {
+    it("requires name or sortBy", () => {
       assert.equal(showGameInput.safeParse({ title: "x" }).success, false);
       assert.equal(
         showGameInput.safeParse({ title: "x", name: "Terraria" }).success,
@@ -181,16 +175,19 @@ describe("Tools de generative UI (sem LLM)", () => {
       );
     });
 
-    it("pelo nome (sem diferenciar maiúsculas), preferindo o match exato", async () => {
+    it("by name (case-insensitive), preferring the exact match", async () => {
       const output = await run<{ game: { name: string; est_revenue: number } }>(
         showGameTool,
         { title: "t", name: "terraria" },
       );
       assert.equal(output.game.name, "Terraria");
-      assert.ok(output.game.est_revenue > 0, "jogo pago tem receita estimada");
+      assert.ok(
+        output.game.est_revenue > 0,
+        "a paid game has estimated revenue",
+      );
     });
 
-    it("sem nome: o 1º colocado do critério (maior receita estimada)", async () => {
+    it("without a name: the top game for the criterion (highest estimated revenue)", async () => {
       const output = await run<{ game: { name: string; est_revenue: number } }>(
         showGameTool,
         { title: "t", sortBy: "revenue" },
@@ -206,12 +203,12 @@ describe("Tools de generative UI (sem LLM)", () => {
       );
       assert.ok(
         output.game.est_revenue > 1e9,
-        "o líder estimado passa de US$ 1 bi",
+        "the estimated leader is above US$ 1B",
       );
       assert.ok(top.rows[0].value >= top.rows[1].value);
     });
 
-    it("receita estimada não empata como as faixas de donos do SteamSpy", async () => {
+    it("estimated revenue does not tie like SteamSpy owner ranges", async () => {
       const top = await run<{ rows: { value: number }[] }>(
         rankByTool,
         rankByInput.parse({

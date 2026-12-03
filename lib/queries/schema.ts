@@ -1,8 +1,8 @@
 import { config } from "../../config.ts";
 import { runQuery } from "../clickhouse/run-query.ts";
 
-// Como as tabelas se ligam. O ClickHouse não tem foreign keys: as relações são documentação
-// para o modelo escrever o JOIN certo, sem ter que adivinhar a chave
+// How the tables connect. ClickHouse has no foreign keys: the relations are documentation
+// so the model writes the right JOIN without guessing the key
 export const RELATIONS = [
   {
     from: "game_tags.app_id",
@@ -21,25 +21,25 @@ export const RELATIONS = [
   },
   {
     from: "companies_dict",
-    to: "qualquer nome de empresa",
-    how: "dictGet('steam.companies_dict', 'first_year', pub): lookup em memória, sem JOIN",
+    to: "any company name",
+    how: "dictGet('steam.companies_dict', 'first_year', pub): in-memory lookup, no JOIN",
   },
   {
     from: "tag_pairs.tag_a / tag_b",
     to: "games.tags / game_tags.tag",
-    how: "já agregada: WHERE tag_a = 'X' GROUP BY tag_b com sum(games)",
+    how: "already aggregated: WHERE tag_a = 'X' GROUP BY tag_b with sum(games)",
   },
 ] as const;
 
-// Dicas de SQL do ClickHouse que modelos pequenos costumam errar
+// ClickHouse SQL tips that small models often get wrong
 export const SQL_RULES = [
-  "JOIN guarda a tabela da DIREITA em memória: deixe a menor à direita (ou filtre antes numa subquery)",
-  "Para só filtrar por outra tabela, prefira IN (SELECT app_id FROM ...) a um JOIN",
-  "Colunas Array: has(arr, 'x') para filtrar, ARRAY JOIN arr AS item (ou arrayJoin(arr)) para agrupar por item",
-  "tag_pairs é SummingMergeTree: agregue sempre com sum() e GROUP BY",
-  "Nomes de tag/gênero são exatos ('Rogue-like', 'Souls-like'). Na dúvida: replaceRegexpAll(lower(tag), '[^a-z0-9]', '') = 'roguelike'",
-  "Zeros em peak_ccu, playtime_hours, owners_* e metacritic_score são 'sem dado': filtre com > 0",
-  "Use LIMIT e aliases legíveis; um único SELECT por chamada",
+  "JOIN keeps the RIGHT-hand table in memory: put the smaller one on the right (or filter it first in a subquery)",
+  "To only filter by another table, prefer IN (SELECT app_id FROM ...) over a JOIN",
+  "Array columns: has(arr, 'x') to filter, ARRAY JOIN arr AS item (or arrayJoin(arr)) to group by item",
+  "tag_pairs is a SummingMergeTree: always aggregate with sum() and GROUP BY",
+  "Tag/genre names are exact ('Rogue-like', 'Souls-like'). When unsure: replaceRegexpAll(lower(tag), '[^a-z0-9]', '') = 'roguelike'",
+  "Zeros in peak_ccu, playtime_hours, owners_* and metacritic_score mean 'no data': filter with > 0",
+  "Use LIMIT and readable aliases; a single SELECT per call",
 ] as const;
 
 type ColumnRow = {
@@ -54,11 +54,11 @@ export type SchemaTable = TableRow & {
   columns: { name: string; type: string; comment?: string }[];
 };
 
-// tabelas internas do ELT/MV que o agente não precisa ver
+// internal ELT/MV tables the agent does not need to see
 const HIDDEN = ["games_raw", "tag_pairs_mv"];
 
-// Lê o schema do próprio ClickHouse (system.tables/system.columns): os COMMENTs dos
-// .sql viram a documentação que o modelo recebe. Mudou o .sql, mudou o que o modelo vê
+// Reads the schema from ClickHouse itself (system.tables/system.columns): the COMMENTs in the
+// .sql files become the documentation the model receives. Change the .sql, change what the model sees
 export const describeSchema = async ({
   tables,
   signal,
@@ -71,7 +71,7 @@ export const describeSchema = async ({
     hidden: HIDDEN,
     only: tables ?? [],
   };
-  // system.tables chama a coluna de "name"; system.columns, de "table"
+  // system.tables calls the column "name"; system.columns calls it "table"
   const filterBy = (column: string) =>
     `database = {db:String} AND ${column} NOT IN {hidden:Array(String)}
      AND (empty({only:Array(String)}) OR ${column} IN {only:Array(String)})`;

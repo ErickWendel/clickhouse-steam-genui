@@ -34,8 +34,8 @@ type Drawable = Omit<SqlChartSpec, "type"> & {
   type: Exclude<SqlChartSpec["type"], "table">;
 };
 
-// O modelo escolheu o gráfico, mas quem garante que dá para desenhar é a UI:
-// colunas inexistentes ou não numéricas -> undefined (fica só a tabela)
+// The model picks the chart, but the UI makes sure it can actually be drawn:
+// missing or non-numeric columns -> undefined (only the table remains)
 const validate = (
   chart: SqlChartSpec,
   columns: string[],
@@ -56,8 +56,8 @@ const validate = (
 
 const MAX_SERIES = 6;
 
-// Formato longo -> largo: [{ano, publisher, jogos}] vira [{ano, Ubisoft: 3, EA: 5}]
-// (uma linha/barra por publisher). Mantém só as séries com maior total.
+// Long -> wide format: [{year, publisher, games}] becomes [{year, Ubisoft: 3, EA: 5}]
+// (one line/bar per publisher). Keeps only the series with the highest totals.
 const pivotSeries = (rows: Row[], x: string, series: string, y: string) => {
   const totals = new Map<string, number>();
   for (const row of rows) {
@@ -107,18 +107,18 @@ export const SqlChart = ({
   const spec = pivoted ? { ...validated, y: pivoted.y } : validated;
   rows = pivoted?.rows ?? rows;
 
-  // SQL livre não tem um drill-down pronto: o clique vira uma pergunta para o agente
+  // Free-form SQL has no built-in drill-down: the click becomes a question for the agent
   const askAgent = (value: unknown) => {
     if (value === undefined || value === null) return;
-    // estamos dentro de uma mensagem: aui.composer() seria o compositor de EDIÇÃO dela.
-    // thread().append() envia uma nova mensagem do usuário na conversa
+    // we are inside a message: aui.composer() would be its EDIT composer.
+    // thread().append() sends a new user message to the conversation
     aui.thread().append(t.sql.drillPrompt(title, spec.x, String(value)));
   };
-  // o índice do item clicado funciona igual em barras verticais e horizontais
+  // the clicked item's index works the same for vertical and horizontal bars
   const onChartClick = (state: { activeTooltipIndex?: unknown } | null) =>
     askAgent(rows[Number(state?.activeTooltipIndex)]?.[spec.x]);
 
-  // a legenda/tooltip do shadcn buscam o nome na config: séries (y) e, na pizza, cada fatia (x)
+  // shadcn's legend/tooltip look up names in the config: series (y) and, in a pie, each slice (x)
   const config: ChartConfig = Object.fromEntries([
     ...spec.y.map((col, i) => [col, { label: col, color: chartColor(i) }]),
     ...(spec.type === "pie"
@@ -171,7 +171,7 @@ export const SqlChart = ({
             dataKey={col}
             fill={chartColor(i)}
             radius={4}
-            // barras horizontais: o clique fica na própria barra
+            // horizontal bars: the click goes on the bar itself
             onClick={(entry) => askAgent((entry.payload as Row)[spec.x])}
           />
         ))}

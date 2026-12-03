@@ -1,22 +1,22 @@
 import { z } from "zod";
 
-// Filtros compartilhados por todas as tools e pelo drilldown
+// Filters shared by every tool and by the drilldown
 export const filtersSchema = z
   .object({
     genre: z
       .string()
       .optional()
-      .describe('Gênero da Steam, ex: "Action", "RPG", "Indie"'),
+      .describe('Steam genre, e.g. "Action", "RPG", "Indie"'),
     tag: z
       .string()
       .optional()
       .describe(
-        'Tag da comunidade, ex: "Rogue-like", "Pixel Graphics", "Co-op", "Souls-like"',
+        'Community tag, e.g. "Rogue-like", "Pixel Graphics", "Co-op", "Souls-like"',
       ),
     category: z
       .string()
       .optional()
-      .describe('Categoria da Steam, ex: "Single-player", "Online Co-op"'),
+      .describe('Steam category, e.g. "Single-player", "Online Co-op"'),
     publisher: z.string().optional(),
     developer: z.string().optional(),
     yearFrom: z
@@ -25,36 +25,36 @@ export const filtersSchema = z
       .min(1997)
       .max(2030)
       .optional()
-      .describe("Ano de lançamento inicial"),
+      .describe("First release year"),
     yearTo: z
       .number()
       .int()
       .min(1997)
       .max(2030)
       .optional()
-      .describe("Ano de lançamento final"),
-    minPrice: z.number().min(0).optional().describe("Preço mínimo em US$"),
-    maxPrice: z.number().min(0).optional().describe("Preço máximo em US$"),
+      .describe("Last release year"),
+    minPrice: z.number().min(0).optional().describe("Minimum price in US$"),
+    maxPrice: z.number().min(0).optional().describe("Maximum price in US$"),
     minReviews: z
       .number()
       .int()
       .min(0)
       .optional()
-      .describe("Mínimo de reviews para entrar"),
+      .describe("Minimum number of reviews to be included"),
     platform: z.enum(["windows", "mac", "linux"]).optional(),
-    freeOnly: z.boolean().optional().describe("Só jogos gratuitos"),
+    freeOnly: z.boolean().optional().describe("Free games only"),
   })
-  .describe("Filtros opcionais");
+  .describe("Optional filters");
 
 export type Filters = z.infer<typeof filtersSchema>;
 
-// comparação tolerante: ignora maiúsculas e pontuação ("roguelike" encontra "Rogue-like")
+// lenient comparison: ignores case and punctuation ("roguelike" matches "Rogue-like")
 const normalize = (sql: string) =>
   `replaceRegexpAll(lower(${sql}), '[^a-z0-9]', '')`;
 const arrayMatch = (column: string, param: string) =>
   `arrayExists(x -> ${normalize("x")} = ${normalize(`{${param}:String}`)}, ${column})`;
 
-// Transforma os filtros em cláusulas WHERE com parâmetros tipados ({nome:Tipo})
+// Turns the filters into WHERE clauses with typed parameters ({name:Type})
 export const buildWhere = (filters: Filters = {}, extra: string[] = []) => {
   const clauses = [...extra];
   const params: Record<string, unknown> = {};
@@ -85,7 +85,7 @@ export const buildWhere = (filters: Filters = {}, extra: string[] = []) => {
       "minReviews",
       filters.minReviews,
     );
-  if (filters.platform) clauses.push(filters.platform); // coluna Bool: windows | mac | linux
+  if (filters.platform) clauses.push(filters.platform); // Bool column: windows | mac | linux
   if (filters.freeOnly) clauses.push("is_free");
 
   return {

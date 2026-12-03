@@ -27,7 +27,7 @@ import type { Filters, RankOutput } from "../types";
 
 type Row = RankOutput["rows"][number];
 
-// barra clicada -> filtro equivalente para buscar os jogos daquele grupo
+// clicked bar -> equivalent filter to fetch that group's games
 const toFilters = (
   dimension: RankOutput["dimension"],
   label: string,
@@ -35,7 +35,7 @@ const toFilters = (
 ): Filters => {
   if (dimension === "year")
     return { ...base, yearFrom: Number(label), yearTo: Number(label) };
-  // "Windows" | "Mac" | "Linux" -> filtro de plataforma (coluna Bool)
+  // "Windows" | "Mac" | "Linux" -> platform filter (Bool column)
   if (dimension === "platform")
     return { ...base, platform: label.toLowerCase() as Filters["platform"] };
   return { ...base, [dimension]: label };
@@ -46,8 +46,8 @@ export const RankChart = ({ output }: { output: RankOutput }) => {
   const { t, fmt } = useI18n();
   const rows = output.rows.map((row, i) => ({ ...row, fill: chartColor(i) }));
   const isHorizontal = output.variant === "horizontal-bar";
-  // a legenda e o tooltip do shadcn buscam o nome de cada item na config:
-  // na pizza, cada fatia (label) precisa de uma entrada própria
+  // shadcn's legend and tooltip look up each item's name in the config:
+  // in a pie, each slice (label) needs its own entry
   const config: ChartConfig = {
     value: { label: t.metrics[output.metric], color: chartColor(0) },
     ...Object.fromEntries(
@@ -57,7 +57,7 @@ export const RankChart = ({ output }: { output: RankOutput }) => {
 
   const onSelect = (row: Row | undefined) => {
     if (!row) return;
-    // barra de jogo -> ficha do jogo; barra de grupo (gênero, tag...) -> jogos daquele grupo
+    // game bar -> game detail; group bar (genre, tag...) -> that group's games
     if (output.dimension === "game" && row.app_id)
       return drilldown.open(row.label, { kind: "game", appId: row.app_id });
     const filters = toFilters(output.dimension, row.label, output.filters);
@@ -94,9 +94,9 @@ export const RankChart = ({ output }: { output: RankOutput }) => {
             <ChartLegend content={<ChartLegendContent nameKey="label" />} />
           </PieChart>
         ) : (
-          // barras verticais: clique em qualquer ponto da coluna seleciona o item.
-          // barras horizontais: o Recharts não informa o item no clique do gráfico,
-          // então o clique fica na própria barra (onClick do <Bar>)
+          // vertical bars: clicking anywhere in the column selects the item.
+          // horizontal bars: Recharts doesn't report the item on chart click,
+          // so the click goes on the bar itself (<Bar> onClick)
           <BarChart
             data={rows}
             layout={isHorizontal ? "vertical" : "horizontal"}

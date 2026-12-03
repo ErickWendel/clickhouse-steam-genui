@@ -19,8 +19,8 @@ type RunQueryOptions = {
   signal?: AbortSignal;
 };
 
-// Executa uma query parametrizada ({nome:Tipo}) e devolve as linhas
-// junto com as estatísticas que o próprio ClickHouse reporta
+// Runs a parameterized query ({name:Type}) and returns the rows
+// together with the stats ClickHouse itself reports
 export const runQuery = async <T>({
   sql,
   params = {},
@@ -32,11 +32,11 @@ export const runQuery = async <T>({
     query_params: params,
     format: "JSONEachRow",
     abort_signal: signal,
-    // espera a query terminar antes de responder: assim o header
-    // X-ClickHouse-Summary chega com os números finais
+    // waits for the query to finish before responding, so the
+    // X-ClickHouse-Summary header arrives with the final numbers
     clickhouse_settings: {
       wait_end_of_query: 1,
-      // UInt64 como número (por padrão vem como string no JSON)
+      // UInt64 as a number (it comes as a string in JSON by default)
       output_format_json_quote_64bit_integers: 0,
     },
   });

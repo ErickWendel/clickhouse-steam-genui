@@ -3,8 +3,8 @@
 import { useAui, useAuiState } from "@assistant-ui/react";
 import { useCallback, useEffect, useRef } from "react";
 
-// Microfone: quando o navegador detecta o fim da fala, envia sozinho.
-// "Descartar" encerra o ditado e limpa o texto sem enviar nada.
+// Microphone: when the browser detects the end of speech, it sends automatically.
+// "Discard" stops dictation and clears the text without sending anything.
 export const useAutoSendDictation = () => {
   const aui = useAui();
   const isDictating = useAuiState((s) => s.composer.dictation != null);

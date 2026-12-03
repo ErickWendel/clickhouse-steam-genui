@@ -14,17 +14,15 @@ import { summarizeForModel } from "./model-output.ts";
 
 export const rankByInput = z
   .object({
-    title: z
-      .string()
-      .describe("Título curto do gráfico, no idioma da resposta"),
-    dimension: z.enum(dimensionKeys).describe("O que vai em cada barra"),
-    metric: z.enum(metricKeys).describe("Como ordenar/medir"),
+    title: z.string().describe("Short chart title, in the response language"),
+    dimension: z.enum(dimensionKeys).describe("What goes in each bar"),
+    metric: z.enum(metricKeys).describe("How to sort/measure"),
     limit: z.number().int().min(1).max(config.queries.maxRankItems).default(10),
     variant: z
       .enum(["bar", "horizontal-bar", "pie"])
       .default("bar")
       .describe(
-        "pie só para composição com poucas fatias; horizontal-bar para nomes longos",
+        "pie only for composition with few slices; horizontal-bar for long names",
       ),
     filters: filtersSchema.optional(),
   })
@@ -32,7 +30,7 @@ export const rankByInput = z
     (input) =>
       input.variant !== "pie" || input.limit <= config.queries.maxPieSlices,
     {
-      message: `Gráfico de pizza aceita no máximo ${config.queries.maxPieSlices} fatias. Use bar ou reduza o limit.`,
+      message: `A pie chart accepts at most ${config.queries.maxPieSlices} slices. Use bar or lower the limit.`,
       path: ["limit"],
     },
   );
@@ -41,7 +39,7 @@ export type RankByInput = z.infer<typeof rankByInput>;
 
 export const rankByTool = tool({
   description:
-    "Ranking (top N) de gêneros, tags, categorias, publishers, desenvolvedoras, anos ou jogos por uma métrica. Renderiza barras ou pizza.",
+    "Ranking (top N) of genres, tags, categories, publishers, developers, years or games by a metric. Renders bars or a pie.",
   inputSchema: rankByInput,
   execute: async (input, { abortSignal }): Promise<RankOutput> => {
     const result = await rankBy({ ...input, signal: abortSignal });

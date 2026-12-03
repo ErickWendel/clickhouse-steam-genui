@@ -1,4 +1,4 @@
-// O que cada tool devolve para a UI (contrato em lib/tools/outputs.ts)
+// What each tool returns to the UI (contract in lib/tools/outputs.ts)
 import type { QueryStats } from "../../lib/clickhouse/run-query.ts";
 import type { Filters } from "../../lib/queries/filters.ts";
 import type { GameDetail, GameSummary } from "../../lib/queries/games.ts";

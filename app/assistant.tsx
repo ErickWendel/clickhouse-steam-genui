@@ -24,15 +24,15 @@ import {
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 
-// guarda o valor mais recente sem recriar o runtime do chat a cada troca de idioma
+// keeps the latest value without recreating the chat runtime on every language change
 const useLatest = <T,>(value: T) => {
   const ref = useRef(value);
   ref.current = value;
   return ref;
 };
 
-// Speech-to-text do próprio navegador (Chrome, Edge, Safari), no idioma escolhido.
-// No Firefox a API não existe e o microfone some.
+// The browser's own speech-to-text (Chrome, Edge, Safari), in the selected language.
+// Firefox doesn't have the API, so the mic button is hidden.
 const useDictationAdapter = (language: string) => {
   const languageRef = useLatest(language);
   return useMemo<DictationAdapter | undefined>(
@@ -56,7 +56,7 @@ export const Assistant = () => {
   const localeRef = useLatest(locale);
   const dictation = useDictationAdapter(t.meta.speech);
 
-  // cada mensagem leva o idioma atual: o modelo responde e titula os gráficos nele
+  // every message carries the current locale: the model answers and titles charts in it
   const transport = useMemo(
     () =>
       new AssistantChatTransport({

@@ -9,15 +9,15 @@ import type { SuggestNextStepsInput } from "../../lib/tools/suggest-next-steps.t
 const chip =
   "border-foreground/15 hover:bg-foreground/[0.04] hover:border-foreground/30 rounded-full border px-3 py-1 text-sm transition-colors";
 
-// Botões de próximos passos sugeridos pelo modelo + pergunta de sim/não.
-// Clicar envia a pergunta como se o usuário tivesse digitado.
+// Next-step buttons suggested by the model + a yes/no question.
+// Clicking sends the question as if the user had typed it.
 export const NextSteps = ({ input }: { input: SuggestNextStepsInput }) => {
   const { t } = useI18n();
   const aui = useAui();
   const [answered, setAnswered] = useState(false);
 
-  // estamos dentro de uma mensagem: thread().append() manda uma nova mensagem do
-  // usuário (o composer() daqui seria o de edição desta mensagem)
+  // we are inside a message: thread().append() sends a new user message
+  // (composer() here would be this message's edit composer)
   const send = (prompt: string) => aui.thread().append(prompt);
 
   return (

@@ -6,25 +6,25 @@ export const describeSchemaInput = z.object({
   tables: z
     .array(z.string())
     .optional()
-    .describe("Opcional: só estas tabelas. Omita para ver todas"),
+    .describe("Optional: only these tables. Omit to see all of them"),
 });
 
-// Substitui o list_tables do MCP: além das colunas, entrega os COMMENTs do banco,
-// como as tabelas se ligam (chaves de JOIN) e as regras de SQL do ClickHouse
+// Replaces the MCP list_tables: besides the columns, it returns the database COMMENTs,
+// how the tables connect (JOIN keys) and the ClickHouse SQL rules
 export const describeSchemaTool = tool({
   description:
-    "Mostra as tabelas do banco (games, game_tags, game_packages, companies, tag_pairs), colunas com descrição, as chaves de JOIN e dicas de SQL do ClickHouse. Chame ANTES de escrever SQL no run_query.",
+    "Shows the database tables (games, game_tags, game_packages, companies, tag_pairs), columns with descriptions, the JOIN keys and ClickHouse SQL tips. Call it BEFORE writing SQL in run_query.",
   inputSchema: describeSchemaInput,
   execute: async ({ tables }, { abortSignal }) =>
     describeSchema({ tables, signal: abortSignal }),
-  // o modelo recebe um texto compacto, uma linha por tabela (menos tokens que JSON)
+  // the model gets compact text, one line per table (fewer tokens than JSON)
   toModelOutput: ({ output }) => ({
     type: "text",
     value: [
-      "TABELAS (banco steam):",
+      "TABLES (steam database):",
       ...output.tables.map(
         (table) =>
-          `- ${table.name} (${table.rows ?? "?"} linhas)${table.comment ? `: ${table.comment}` : ""}\n  ${table.columns
+          `- ${table.name} (${table.rows ?? "?"} rows)${table.comment ? `: ${table.comment}` : ""}\n  ${table.columns
             .map(
               (c) =>
                 `${c.name} ${c.type}${c.comment ? ` -- ${c.comment}` : ""}`,
@@ -33,7 +33,7 @@ export const describeSchemaTool = tool({
       ),
       "JOINS:",
       ...output.relations.map((r) => `- ${r.from} -> ${r.to}: ${r.how}`),
-      "REGRAS:",
+      "RULES:",
       ...output.rules.map((rule) => `- ${rule}`),
     ].join("\n"),
   }),

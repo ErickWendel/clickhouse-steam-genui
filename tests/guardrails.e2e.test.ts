@@ -3,8 +3,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { after, describe, it } from "node:test";
 import { createAdminClient, getAgentClient } from "../lib/clickhouse/client.ts";
 
-// "Quem protege o banco é o ClickHouse, não o prompt"
-describe("Guardrails do usuário steam_agent (e2e)", () => {
+// "ClickHouse protects the database, not the prompt"
+describe("steam_agent user guardrails (e2e)", () => {
   const agent = getAgentClient();
   const admin = createAdminClient();
   after(async () => {
@@ -18,14 +18,14 @@ describe("Guardrails do usuário steam_agent (e2e)", () => {
       /readonly|Not enough privileges|ACCESS_DENIED/i,
     );
 
-  it("recusa DROP, INSERT, ALTER e CREATE", async () => {
+  it("rejects DROP, INSERT, ALTER and CREATE", async () => {
     await rejects("DROP TABLE steam.games");
     await rejects("INSERT INTO steam.games (app_id, name) VALUES (1, 'hack')");
     await rejects("ALTER TABLE steam.games DELETE WHERE 1");
     await rejects("CREATE TABLE steam.hack (id UInt8) ENGINE = Memory");
   });
 
-  it("não consegue afrouxar os próprios limites", async () => {
+  it("cannot loosen its own limits", async () => {
     await assert.rejects(
       agent.query({
         query: "SELECT 1",
@@ -35,7 +35,7 @@ describe("Guardrails do usuário steam_agent (e2e)", () => {
     );
   });
 
-  it("mata queries pesadas pelo limite de tempo", async () => {
+  it("kills heavy queries through the time limit", async () => {
     await assert.rejects(
       agent
         .query({
@@ -47,7 +47,7 @@ describe("Guardrails do usuário steam_agent (e2e)", () => {
     );
   });
 
-  it("cancelar no cliente encerra a query no servidor", async () => {
+  it("cancelling on the client stops the query on the server", async () => {
     const queryId = `cancel-test-${Date.now()}`;
     const controller = new AbortController();
     const running = agent
@@ -62,7 +62,7 @@ describe("Guardrails do usuário steam_agent (e2e)", () => {
     controller.abort();
     await assert.rejects(running);
 
-    // dá um tempo para o servidor perceber a conexão fechada
+    // give the server time to notice the closed connection
     await sleep(1500);
     const result = await admin.query({
       query:
@@ -76,7 +76,7 @@ describe("Guardrails do usuário steam_agent (e2e)", () => {
     assert.equal(
       Number(stillRunning),
       0,
-      "a query não deve continuar rodando no ClickHouse",
+      "the query must not keep running on ClickHouse",
     );
   });
 });

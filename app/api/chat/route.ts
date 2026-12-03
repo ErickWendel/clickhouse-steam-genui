@@ -11,7 +11,7 @@ import { createTools } from "../../../lib/tools/index.ts";
 import { getSystemPrompt } from "../../../prompts/v1/system.ts";
 import { isAllowedRequestContext } from "../request-context.ts";
 
-export const runtime = "nodejs"; // o MCP via stdio precisa iniciar um processo
+export const runtime = "nodejs"; // the stdio MCP server needs to spawn a process
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     );
   }
 
-  // locale vem do seletor de idioma da interface (pt-BR, en ou es)
+  // locale comes from the UI language picker (pt-BR, en or es)
   const { messages, locale }: { messages: UIMessage[]; locale?: string } =
     await req.json();
   const tools = await createTools();
@@ -33,10 +33,10 @@ export async function POST(req: Request) {
     messages: await convertToModelMessages(messages, { tools }),
     tools,
     temperature: config.llm.temperature,
-    // o loop do agente: erro no SQL volta para o modelo, que corrige e tenta de novo
-    // para no limite de passos OU quando já comentou e sugeriu os próximos passos
+    // the agent loop: a SQL error goes back to the model, which fixes it and retries
+    // stops at the step limit OR once it has commented and suggested next steps
     stopWhen: [stepCountIs(config.llm.maxSteps), finishedWithSuggestions],
-    // botão cancelar no navegador -> req.signal -> LLM, tools e queries no ClickHouse
+    // cancel button in the browser -> req.signal -> LLM, tools and ClickHouse queries
     abortSignal: req.signal,
   });
 

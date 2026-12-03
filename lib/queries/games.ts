@@ -43,7 +43,7 @@ type SearchInput = {
   signal?: AbortSignal;
 };
 
-// Busca jogos com filtros combinados (usada pela tool search_games e pelo drilldown)
+// Searches games with combined filters (used by the search_games tool and the drilldown)
 export const searchGames = ({
   sortBy = "reviews",
   limit = 12,
@@ -65,7 +65,7 @@ LIMIT {limit:UInt8}`;
   });
 };
 
-// Ficha completa de um jogo (clique em um ponto do scatter ou em um card)
+// Full detail of one game (click on a scatter point or on a card)
 const DETAIL_COLUMNS = `${SUMMARY_COLUMNS}, short_description, developers, publishers, peak_ccu,
   playtime_hours, metacritic_score, achievements, est_revenue, windows, mac, linux`;
 
@@ -76,8 +76,8 @@ type FindGameInput = {
   signal?: AbortSignal;
 };
 
-// Um jogo só: pelo nome ("fale sobre Terraria") ou o 1º colocado de um critério
-// ("o jogo com maior receita"). No nome, o match exato vem antes; depois o mais popular.
+// A single game: by name ("tell me about Terraria") or the top one for a criterion
+// ("the game with the highest revenue"). By name, an exact match wins; then the most popular one.
 export const findGame = ({
   name,
   sortBy = "reviews",

@@ -26,8 +26,8 @@ type DrilldownState =
   | { status: "done"; label: string; result: DrilldownResult }
   | { status: "error"; label: string; message: string };
 
-// Clique no gráfico -> /api/drilldown (sem LLM). Cada card tem o seu próprio
-// AbortController: dá para cancelar a consulta enquanto ela roda.
+// Chart click -> /api/drilldown (no LLM). Each card has its own
+// AbortController: the query can be cancelled while it runs.
 export const useDrilldown = () => {
   const [state, setState] = useState<DrilldownState>({ status: "idle" });
   const controllerRef = useRef<AbortController | null>(null);

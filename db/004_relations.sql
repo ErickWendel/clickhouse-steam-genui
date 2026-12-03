@@ -1,31 +1,31 @@
--- Tabelas relacionadas a steam.games, para o agente fazer JOIN quando a pergunta pedir.
--- Regra do ClickHouse: só vale separar o que tem OUTRA granularidade (jogo × tag, jogo × pacote)
--- ou é uma dimensão pequena (companies). O resto continua na tabela larga.
--- Roda depois de 002_transform.sql (precisa de steam.games para saber quais jogos ficaram)
+-- Tables related to steam.games, so the agent can JOIN when the question needs it.
+-- ClickHouse rule: only split out what has a DIFFERENT grain (game × tag, game × package)
+-- or is a small dimension (companies). Everything else stays in the wide table.
+-- Runs after 002_transform.sql (it needs steam.games to know which games were kept)
 DROP DICTIONARY IF EXISTS steam.companies_dict;
 DROP TABLE IF EXISTS steam.companies;
 DROP TABLE IF EXISTS steam.game_tags;
 DROP TABLE IF EXISTS steam.game_packages;
 
--- No JSON, tags é {"Roguelike": 1200, "Pixel Graphics": 300}: o número são VOTOS da comunidade.
--- A tabela larga guarda só os nomes; aqui ficam os votos (quanto a tag "pega" naquele jogo)
+-- In the JSON, tags is {"Roguelike": 1200, "Pixel Graphics": 300}: the numbers are community VOTES.
+-- The wide table keeps only the names; the votes live here (how strongly the tag fits that game)
 CREATE TABLE steam.game_tags
 (
-    app_id  UInt32 COMMENT 'join com games.app_id',
+    app_id  UInt32 COMMENT 'join with games.app_id',
     tag     LowCardinality(String),
-    votes   UInt32 COMMENT 'votos da comunidade para a tag neste jogo',
-    rank    UInt8 COMMENT 'posição da tag no jogo (1 = mais votada)'
+    votes   UInt32 COMMENT 'community votes for the tag on this game',
+    rank    UInt8 COMMENT 'position of the tag on the game (1 = most voted)'
 )
 ENGINE = MergeTree
 ORDER BY (tag, app_id)
-COMMENT 'jogo × tag com votos. Ex: tags que mais definem jogos de alta receita (JOIN games USING app_id WHERE rank <= 3)';
+COMMENT 'game × tag with votes. E.g. tags that best define high-revenue games (JOIN games USING app_id WHERE rank <= 3)';
 
 INSERT INTO steam.game_tags
 SELECT
     app_id,
     kv.1 AS tag,
     kv.2 AS votes,
-    -- o JSON já vem do mais votado para o menos votado
+    -- the JSON is already ordered from most to least voted
     toUInt8(least(idx, 255)) AS rank
 FROM steam.games_raw
 ARRAY JOIN
@@ -33,17 +33,17 @@ ARRAY JOIN
     arrayEnumerate(JSONExtractKeysAndValues(raw, 'tags', 'UInt32')) AS idx
 WHERE app_id IN (SELECT app_id FROM steam.games);
 
--- Opções de compra na loja: edições, bundles, trilhas sonoras... (packages[].subs[])
+-- Purchase options in the store: editions, bundles, soundtracks... (packages[].subs[])
 CREATE TABLE steam.game_packages
 (
-    app_id   UInt32 COMMENT 'join com games.app_id',
-    package  String COMMENT 'nome do pacote (ex: Buy Terraria)',
-    option   String COMMENT 'opção de compra dentro do pacote (ex: edição deluxe)',
-    price    Float32 COMMENT 'preço da opção no dia da coleta, em US$'
+    app_id   UInt32 COMMENT 'join with games.app_id',
+    package  String COMMENT 'package name (e.g. Buy Terraria)',
+    option   String COMMENT 'purchase option inside the package (e.g. deluxe edition)',
+    price    Float32 COMMENT 'price of the option on the day the data was collected, in US$'
 )
 ENGINE = MergeTree
 ORDER BY app_id
-COMMENT 'jogo × opção de compra. Ex: jogos com mais edições vendem mais? (count() por app_id JOIN games)';
+COMMENT 'game × purchase option. E.g. do games with more editions sell more? (count() per app_id JOIN games)';
 
 INSERT INTO steam.game_packages
 SELECT
@@ -56,20 +56,20 @@ ARRAY JOIN JSONExtractArrayRaw(raw, 'packages') AS pkg
 ARRAY JOIN JSONExtractArrayRaw(pkg, 'subs') AS sub
 WHERE app_id IN (SELECT app_id FROM steam.games);
 
--- Dimensão pequena: uma linha por empresa (desenvolvedora e/ou publisher)
+-- Small dimension: one row per company (developer and/or publisher)
 CREATE TABLE steam.companies
 (
-    name            String COMMENT 'join com arrayJoin(games.developers) ou arrayJoin(games.publishers)',
-    developed       UInt32 COMMENT 'jogos que desenvolveu',
-    published       UInt32 COMMENT 'jogos que publicou',
-    self_published  UInt32 COMMENT 'jogos em que foi desenvolvedora e publisher (indie "de garagem")',
-    first_year      UInt16 COMMENT 'ano do primeiro lançamento (veterana × estreante)',
+    name            String COMMENT 'join with arrayJoin(games.developers) or arrayJoin(games.publishers)',
+    developed       UInt32 COMMENT 'games it developed',
+    published       UInt32 COMMENT 'games it published',
+    self_published  UInt32 COMMENT 'games where it was both developer and publisher (self-published indie)',
+    first_year      UInt16 COMMENT 'year of the first release (veteran × newcomer)',
     last_year       UInt16,
-    revenue         Float64 COMMENT 'soma de est_revenue dos jogos em que participou'
+    revenue         Float64 COMMENT 'sum of est_revenue for the games it worked on'
 )
 ENGINE = MergeTree
 ORDER BY name
-COMMENT 'uma linha por empresa. Também está no dicionário companies_dict: dictGet(''steam.companies_dict'', ''first_year'', nome)';
+COMMENT 'one row per company. Also available in the companies_dict dictionary: dictGet(''steam.companies_dict'', ''first_year'', name)';
 
 INSERT INTO steam.companies
 SELECT
@@ -79,7 +79,7 @@ SELECT
     countIf(role = 'pub' AND has(developers, company)) AS self_published,
     min(release_year)                        AS first_year,
     max(release_year)                        AS last_year,
-    -- um jogo conta uma vez por empresa, mesmo que ela seja dev e publisher
+    -- a game counts once per company, even when it is both dev and publisher
     sumIf(est_revenue, role = 'dev' OR NOT has(developers, company)) AS revenue
 FROM
 (
@@ -92,8 +92,8 @@ FROM
 WHERE company != ''
 GROUP BY company;
 
--- Dicionário: a tabela fica em memória, e dictGet é um lookup por chave, sem JOIN.
--- Ideal para enriquecer uma dimensão pequena dentro de uma query grande
+-- Dictionary: the table stays in memory, and dictGet is a key lookup, no JOIN.
+-- Ideal for enriching a small dimension inside a large query
 CREATE DICTIONARY steam.companies_dict
 (
     name        String,

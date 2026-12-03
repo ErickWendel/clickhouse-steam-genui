@@ -4,7 +4,7 @@ import { config } from "../../config.ts";
 
 type SqlState = { failures: number };
 
-// O modelo escreveu o SQL, então ele sabe o que cada coluna significa: ele escolhe o gráfico
+// The model wrote the SQL, so it knows what each column means: it picks the chart
 export const sqlChartSchema = z
   .object({
     type: z
@@ -18,38 +18,36 @@ export const sqlChartSchema = z
         "table",
       ])
       .describe(
-        "bar/horizontal-bar: ranking (horizontal para nomes longos); line/area: evolução no tempo; pie: composição com até 6 fatias; scatter: duas medidas por item; table: o resto",
+        "bar/horizontal-bar: ranking (horizontal for long names); line/area: evolution over time; pie: composition with up to 6 slices; scatter: two measures per item; table: everything else",
       ),
     x: z
       .string()
       .describe(
-        "Coluna do eixo X / categorias (ex: name, year). No scatter, a 1ª medida",
+        "X axis / category column (e.g. name, year). In a scatter, the 1st measure",
       ),
     y: z
       .array(z.string())
       .min(1)
       .max(3)
       .describe(
-        "Coluna(s) numérica(s) a desenhar. No scatter, a 2ª medida. Só junte colunas da mesma escala (nota 0-1 e receita em milhões no mesmo eixo apagam a nota): na dúvida, uma coluna só e comente a outra no texto",
+        "Numeric column(s) to plot. In a scatter, the 2nd measure. Only combine columns on the same scale (a 0-1 score and revenue in millions on the same axis flatten the score): when in doubt, use one column and comment on the other in the text",
       ),
     series: z
       .string()
       .optional()
       .describe(
-        "Opcional: coluna que separa as séries quando o resultado vem no formato longo (ex: ano, publisher, jogos -> series: publisher). Vira uma linha/barra por valor",
+        "Optional: column that splits the series when the result is in long format (e.g. year, publisher, games -> series: publisher). Becomes one line/bar per value",
       ),
   })
   .describe(
-    "Como visualizar o resultado. Use os nomes/aliases de coluna do seu SELECT",
+    "How to visualize the result. Use the column names/aliases from your SELECT",
   );
 
 export const runQueryInput = z.object({
-  title: z
-    .string()
-    .describe("Título curto do resultado, no idioma da resposta"),
+  title: z.string().describe("Short result title, in the response language"),
   query: z
     .string()
-    .describe("Um único SELECT em SQL do ClickHouse, com aliases legíveis"),
+    .describe("A single ClickHouse SQL SELECT, with readable aliases"),
   chart: sqlChartSchema,
 });
 
@@ -69,7 +67,7 @@ type McpCallResult = {
 const textOf = (result: McpCallResult) =>
   result.content?.find((c) => c.type === "text")?.text ?? "";
 
-// O MCP devolve {columns, rows} como texto JSON (em structuredContent.result e em content)
+// The MCP returns {columns, rows} as JSON text (in structuredContent.result and in content)
 const parseRows = (result: McpCallResult) => {
   const structured = result.structuredContent as
     | { result?: unknown }
@@ -82,8 +80,8 @@ const parseRows = (result: McpCallResult) => {
   return { columns: payload.columns ?? [], rows: payload.rows ?? [] };
 };
 
-// O erro do ClickHouse traz o host do serviço e a versão: tiramos isso antes de
-// mostrar na tela (e no vídeo) e de devolver ao modelo, que só precisa da causa
+// ClickHouse errors include the service host and version: we strip them before
+// showing them on screen and returning them to the model, which only needs the cause
 export const cleanError = (message: string) =>
   message
     .replace(/\(for url [^)]*\)/g, "")
@@ -92,14 +90,14 @@ export const cleanError = (message: string) =>
     .trim()
     .slice(0, 600);
 
-// Envolve o run_query do MCP: conta falhas por mensagem e devolve erros úteis
-// para o modelo se corrigir. Depois de N falhas, manda o modelo desistir.
+// Wraps the MCP run_query: counts failures per message and returns useful errors
+// so the model can fix itself. After N failures, it tells the model to give up.
 export const createRunQueryTool = (
   mcpRunQuery: Tool,
   state: SqlState = { failures: 0 },
 ) =>
   tool({
-    description: `Executa um SELECT no ClickHouse (banco "${config.clickhouse.database}") via MCP oficial. Pode usar JOIN entre games, game_tags, game_packages, companies e tag_pairs. Use quando nenhuma outra tool responder a pergunta. Chame describe_schema antes para ver colunas e chaves de JOIN. Sempre escolha como visualizar em chart.`,
+    description: `Runs a SELECT on ClickHouse (database "${config.clickhouse.database}") through the official MCP server. JOINs between games, game_tags, game_packages, companies and tag_pairs are allowed. Use it when no other tool answers the question. Call describe_schema first to see the columns and JOIN keys. Always pick how to visualize it in chart.`,
     inputSchema: runQueryInput,
     execute: async (
       { query, title, chart },
@@ -111,11 +109,11 @@ export const createRunQueryTool = (
           ...common,
           ok: false,
           gaveUp: true,
-          error: "Limite de tentativas atingido",
+          error: "Attempt limit reached",
         };
       }
       try {
-        // para o MCP vai só o SQL; title e chart são para a UI
+        // only the SQL goes to the MCP server; title and chart are for the UI
         const result = (await mcpRunQuery.execute!(
           { query },
           options,
@@ -141,7 +139,7 @@ export const createRunQueryTool = (
             columns: output.columns,
             totalRows: output.rows.length,
             sample: output.rows.slice(0, 20) as JSONValue[],
-            note: "O usuário já está vendo o gráfico/tabela. Comente os destaques em 1-3 frases.",
+            note: "The user is already seeing the chart/table. Comment on the highlights in 1-3 sentences.",
           },
         };
       }
@@ -149,12 +147,12 @@ export const createRunQueryTool = (
         return {
           type: "text",
           value:
-            "Não tente mais SQL. Explique ao usuário que não foi possível responder e sugira reformular.",
+            "Do not try any more SQL. Explain to the user that it was not possible to answer and suggest rephrasing.",
         };
       }
       return {
         type: "text",
-        value: `Erro do ClickHouse (tentativa ${output.attempt} de ${config.llm.maxSqlFailures}): ${output.error}\nCorrija o SQL. Se o erro for de coluna ou tabela, chame describe_schema.`,
+        value: `ClickHouse error (attempt ${output.attempt} of ${config.llm.maxSqlFailures}): ${output.error}\nFix the SQL. If the error is about a column or table, call describe_schema.`,
       };
     },
   });

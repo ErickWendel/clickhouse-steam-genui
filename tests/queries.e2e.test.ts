@@ -7,10 +7,10 @@ import { rankBy } from "../lib/queries/rank.ts";
 import { compareScatter } from "../lib/queries/scatter.ts";
 import { trendOverTime } from "../lib/queries/trend.ts";
 
-describe("Queries no ClickHouse Cloud (e2e)", () => {
+describe("Queries on ClickHouse Cloud (e2e)", () => {
   after(() => getAgentClient().close());
 
-  it("rankBy devolve o top N ordenado e com estatísticas do ClickHouse", async () => {
+  it("rankBy returns the sorted top N with ClickHouse stats", async () => {
     const result = await rankBy({
       dimension: "genre",
       metric: "games",
@@ -20,18 +20,18 @@ describe("Queries no ClickHouse Cloud (e2e)", () => {
     assert.equal(result.rows.length, 5);
     assert.ok(
       result.rows[0].value >= result.rows[4].value,
-      "deve vir do maior para o menor",
+      "should go from largest to smallest",
     );
     assert.equal(
       typeof result.rows[0].value,
       "number",
-      "UInt64 deve chegar como número",
+      "UInt64 should arrive as a number",
     );
-    assert.ok(result.stats.readRows > 0, "deve reportar linhas lidas");
+    assert.ok(result.stats.readRows > 0, "should report rows read");
     assert.ok(result.stats.elapsedMs >= 0);
   });
 
-  it('filtros de array ignoram maiúsculas e pontuação ("roguelike" encontra "Rogue-like")', async () => {
+  it('array filters ignore case and punctuation ("roguelike" matches "Rogue-like")', async () => {
     const lower = await searchGames({
       filters: { tag: "roguelike" },
       limit: 3,
@@ -40,12 +40,12 @@ describe("Queries no ClickHouse Cloud (e2e)", () => {
     assert.equal(
       lower.params.tag,
       "roguelike",
-      "o valor vai como parâmetro, nunca concatenado no SQL",
+      "the value goes as a parameter, never concatenated into the SQL",
     );
     assert.ok(!lower.sql.includes("'roguelike'"));
   });
 
-  it("trendOverTime pivota uma coluna por série", async () => {
+  it("trendOverTime pivots one column per series", async () => {
     const result = await trendOverTime({
       metric: "games",
       seriesBy: "genre",
@@ -61,21 +61,21 @@ describe("Queries no ClickHouse Cloud (e2e)", () => {
     for (const series of result.series) assert.ok(series in result.rows[0]);
   });
 
-  it("compareScatter amostra no banco e respeita o limite de pontos", async () => {
+  it("compareScatter samples in the database and respects the point limit", async () => {
     const result = await compareScatter({ x: "price", y: "rating" });
 
     assert.ok(result.rows.length <= config.queries.scatterSampleSize);
     assert.ok(
       result.rows.every((row) => row.x > 0),
-      "price exige jogos pagos",
+      "price requires paid games",
     );
     assert.ok(
       result.rows.every((row) => row.y >= 0 && row.y <= 100),
-      "rating em %",
+      "rating in %",
     );
   });
 
-  it("searchGames filtra por preço e getGame traz a ficha completa", async () => {
+  it("searchGames filters by price and getGame returns the full detail", async () => {
     const result = await searchGames({
       filters: { maxPrice: 10, category: "Online Co-op" },
       sortBy: "rating",
@@ -89,22 +89,22 @@ describe("Queries no ClickHouse Cloud (e2e)", () => {
     assert.ok(Array.isArray(detail.rows[0].developers));
   });
 
-  it("ranking por avaliação usa a nota ajustada: jogos com poucas reviews não lideram", async () => {
+  it("rating ranking uses the adjusted score: games with few reviews do not lead", async () => {
     const top = await searchGames({ sortBy: "rating", limit: 10 });
     assert.ok(
       top.rows.every((game) => game.total_reviews >= 1000),
-      "o topo precisa ter muitas reviews",
+      "the top games must have many reviews",
     );
   });
 
-  it("outliers de preço ficam fora do scatter e preço 0 sem ser grátis não conta", async () => {
+  it("price outliers stay out of the scatter and price 0 without being free does not count", async () => {
     const result = await compareScatter({ x: "price", y: "reviews" });
     assert.ok(
       result.rows.every((row) => row.x > 0 && row.x <= config.queries.maxPrice),
     );
   });
 
-  it("preço é o cheio (sem o desconto do dia da coleta)", async () => {
+  it("price is the full price (without the discount on the collection day)", async () => {
     const [terraria] = (
       await searchGames({
         filters: { developer: "Re-Logic" },
@@ -114,11 +114,11 @@ describe("Queries no ClickHouse Cloud (e2e)", () => {
     ).rows;
     assert.ok(
       terraria.price > 9,
-      `Terraria custa ~US$ 9,99 cheio (veio ${terraria.price})`,
+      `Terraria costs ~US$ 9.99 at full price (got ${terraria.price})`,
     );
   });
 
-  it("dimensão plataforma: Windows lidera e o filtro de plataforma funciona", async () => {
+  it("platform dimension: Windows leads and the platform filter works", async () => {
     const result = await rankBy({
       dimension: "platform",
       metric: "games",

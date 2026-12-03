@@ -7,7 +7,7 @@ export type TrendPoint = { year: number } & Record<string, number>;
 
 type TrendInput = {
   metric: Metric;
-  // quebra a linha em várias séries, ex: uma por gênero
+  // splits the line into several series, e.g. one per genre
   seriesBy?: Exclude<Dimension, "year" | "game">;
   seriesLimit?: number;
   filters?: Filters;
@@ -16,7 +16,7 @@ type TrendInput = {
 
 type Row = { year: number; series: string; value: number };
 
-// Métrica ano a ano, opcionalmente uma série por gênero/tag/categoria
+// Metric year by year, optionally one series per genre/tag/category
 export const trendOverTime = async ({
   metric,
   seriesBy,
@@ -34,7 +34,7 @@ FROM games
 ${where}
 GROUP BY year, series
 HAVING series IN (
-  -- só as séries mais relevantes no período inteiro
+  -- only the most relevant series over the whole period
   SELECT ${DIMENSIONS[seriesBy].sql} AS s FROM games ${where}
   GROUP BY s ORDER BY ${metricSql} DESC LIMIT {seriesLimit:UInt8}
 )
@@ -62,7 +62,7 @@ ORDER BY year`;
   };
 };
 
-// [{year, series, value}] -> [{year: 2020, Action: 10, RPG: 4}] (formato que o gráfico espera)
+// [{year, series, value}] -> [{year: 2020, Action: 10, RPG: 4}] (the shape the chart expects)
 const pivot = (rows: Row[]) => {
   const byYear = new Map<number, TrendPoint>();
   for (const { year, series, value } of rows) {

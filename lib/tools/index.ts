@@ -8,8 +8,8 @@ import { showGameTool } from "./show-game.ts";
 import { suggestNextStepsTool } from "./suggest-next-steps.ts";
 import { trendOverTimeTool } from "./trend-over-time.ts";
 
-// Tools semânticas (queries prontas e seguras) + tools do MCP para perguntas abertas.
-// O nome de cada tool é o mesmo do componente registrado na UI (components/tools/toolkit.tsx)
+// Semantic tools (safe, prebuilt queries) + MCP tools for open-ended questions.
+// Each tool name matches the component registered in the UI (components/tools/toolkit.tsx)
 export const createTools = async () => {
   const mcp = await getClickHouseMcpTools();
   return {
@@ -18,11 +18,11 @@ export const createTools = async () => {
     compare_scatter: compareScatterTool,
     search_games: searchGamesTool,
     show_game: showGameTool,
-    // schema + chaves de JOIN, lido dos COMMENTs do próprio ClickHouse
+    // schema + JOIN keys, read from ClickHouse's own COMMENTs
     describe_schema: describeSchemaTool,
-    // estado novo a cada mensagem: o limite de falhas é por resposta
+    // fresh state per message: the failure limit is per answer
     run_query: createRunQueryTool(mcp.runQuery, { failures: 0 }),
-    // botões de próximos passos + pergunta de sim/não (sempre por último)
+    // next-step buttons + yes/no question (always last)
     suggest_next_steps: suggestNextStepsTool,
   };
 };

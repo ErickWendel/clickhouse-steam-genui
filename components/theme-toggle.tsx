@@ -4,7 +4,7 @@ import { MoonIcon, SunIcon } from "lucide-react";
 import { TooltipIconButton } from "@/components/assistant-ui/elements/tooltip-icon-button";
 import { useI18n } from "@/components/i18n/locale-provider";
 
-// Alterna a classe .dark no <html> e lembra a escolha (o script em app/layout.tsx reaplica no carregamento)
+// Toggles the .dark class on <html> and remembers the choice (the script in app/layout.tsx reapplies it on load)
 const toggleTheme = () => {
   const isDark = document.documentElement.classList.toggle("dark");
   try {
@@ -23,7 +23,7 @@ export const ThemeToggle = () => {
       onClick={toggleTheme}
       className="size-8"
     >
-      {/* os dois ícones ficam no DOM e o CSS escolhe: nada depende de estado no servidor */}
+      {/* both icons stay in the DOM and CSS picks one: nothing depends on server state */}
       <SunIcon className="size-4 dark:hidden" />
       <MoonIcon className="hidden size-4 dark:block" />
     </TooltipIconButton>

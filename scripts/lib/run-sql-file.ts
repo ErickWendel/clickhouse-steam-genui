@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { ClickHouseClient } from "@clickhouse/client";
 
-// Executa um arquivo .sql comando a comando (separados por ";" no fim da linha)
+// Runs a .sql file statement by statement (split on ";" at the end of a line)
 export const runSqlFile = async (
   client: ClickHouseClient,
   path: string,

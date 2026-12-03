@@ -79,7 +79,7 @@ export const GameDetailView = ({ game }: { game: GameDetail }) => {
               (h) => `${fmt.number(h)} h`,
             )}
           />
-          {/* estimativa Boxleiter (reviews × 30 × preço); grátis não entra */}
+          {/* Boxleiter estimate (reviews × 30 × price); free games are excluded */}
           {game.est_revenue > 0 && (
             <Stat
               label={`${t.game.revenue}*`}

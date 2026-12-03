@@ -7,8 +7,11 @@ import {
 } from "../lib/tools/suggest-next-steps.ts";
 
 const followUps = [
-  { label: "Por ano", prompt: "Como esses publishers evoluíram por ano?" },
-  { label: "Avaliação", prompt: "Qual a avaliação média desses publishers?" },
+  { label: "Per year", prompt: "How did these publishers evolve per year?" },
+  {
+    label: "Rating",
+    prompt: "What is the average rating of these publishers?",
+  },
 ];
 
 type Step = { text: string; toolCalls: { toolName: string }[] };
@@ -17,8 +20,8 @@ const stop = (steps: Step[]) =>
     typeof finishedWithSuggestions
   >[0]);
 
-describe("suggest_next_steps: próximos passos e pergunta de sim/não (sem LLM)", () => {
-  it("exige 2 a 3 sugestões; a pergunta de sim/não é opcional", () => {
+describe("suggest_next_steps: next steps and yes/no question (no LLM)", () => {
+  it("requires 2 to 3 suggestions; the yes/no question is optional", () => {
     assert.equal(
       suggestNextStepsInput.safeParse({ followUps: followUps.slice(0, 1) })
         .success,
@@ -28,13 +31,16 @@ describe("suggest_next_steps: próximos passos e pergunta de sim/não (sem LLM)"
     assert.equal(
       suggestNextStepsInput.safeParse({
         followUps,
-        question: { text: "Quer ver por ano?", yesPrompt: "Mostre por ano" },
+        question: {
+          text: "Want to see it per year?",
+          yesPrompt: "Show it per year",
+        },
       }).success,
       true,
     );
   });
 
-  it("devolve as sugestões para a UI e só um aviso curto para o modelo", async () => {
+  it("returns the suggestions to the UI and only a short notice to the model", async () => {
     const input = { followUps };
     const output = await suggestNextStepsTool.execute!(input, {
       toolCallId: "t",
@@ -50,23 +56,23 @@ describe("suggest_next_steps: próximos passos e pergunta de sim/não (sem LLM)"
     assert.equal((toModel as { type: string }).type, "text");
   });
 
-  it("o loop para quando o modelo já comentou e sugeriu os próximos passos", () => {
+  it("the loop stops once the model has commented and suggested next steps", () => {
     const chart = { text: "", toolCalls: [{ toolName: "rank_by" }] };
     const comment = {
-      text: "EA lidera.",
+      text: "EA leads.",
       toolCalls: [{ toolName: "suggest_next_steps" }],
     };
     assert.equal(stop([chart, comment]), true);
   });
 
-  it("não para se sugeriu antes de comentar (o modelo ainda precisa escrever)", () => {
+  it("does not stop if it suggested before commenting (the model still has to write)", () => {
     const early = {
       text: "",
       toolCalls: [{ toolName: "rank_by" }, { toolName: "suggest_next_steps" }],
     };
     assert.equal(stop([early]), false);
     assert.equal(
-      stop([{ text: "texto", toolCalls: [{ toolName: "rank_by" }] }]),
+      stop([{ text: "text", toolCalls: [{ toolName: "rank_by" }] }]),
       false,
     );
   });

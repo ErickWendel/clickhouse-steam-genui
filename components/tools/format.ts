@@ -1,4 +1,4 @@
-// Formatadores dependem do idioma: 1,5 mil (pt) · 1.5K (en) · 1,5 mil (es)
+// Formatters depend on the language: 1,5 mil (pt) · 1.5K (en) · 1,5 mil (es)
 export const createFormatters = (intl: string, freeLabel: string) => {
   const compact = new Intl.NumberFormat(intl, {
     notation: "compact",
@@ -20,10 +20,10 @@ export const createFormatters = (intl: string, freeLabel: string) => {
     compact: (value: number) => compact.format(value),
     number: (value: number) => number.format(value),
     usdCompact: (value: number) => usdCompact.format(value),
-    // preço 0 sem ser grátis = fora de venda/sem dado -> "—"
+    // price 0 without being free = not for sale/no data -> "—"
     price: (price: number, isFree = false) =>
       isFree ? freeLabel : price > 0 ? usd.format(price) : "—",
-    // 0 no SteamSpy = sem dado (não é zero de verdade)
+    // 0 in SteamSpy = no data (not a real zero)
     orUnknown: (value: number, format: (n: number) => string) =>
       value > 0 ? format(value) : "—",
     bytes: (bytes: number) => {
@@ -44,10 +44,10 @@ export type Formatters = ReturnType<typeof createFormatters>;
 export const steamUrl = (appId: number) =>
   `https://store.steampowered.com/app/${appId}`;
 
-// cores do tema do shadcn (funcionam no claro e no escuro)
+// shadcn theme colors (work in light and dark)
 export const chartColor = (index: number) => `var(--chart-${(index % 5) + 1})`;
 
-// nomes longos cortados no eixo (o nome completo aparece no tooltip)
+// long names truncated on the axis (the full name shows in the tooltip)
 export const shortLabel = (value: unknown) => {
   const label = String(value);
   return label.length > 18 ? `${label.slice(0, 17)}…` : label;

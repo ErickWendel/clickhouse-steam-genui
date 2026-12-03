@@ -3,7 +3,7 @@ import { after, describe, it } from "node:test";
 import { POST } from "../app/api/drilldown/route.ts";
 import { getAgentClient } from "../lib/clickhouse/client.ts";
 
-// O handler do Next é só uma função Request -> Response: dá para testar sem subir o servidor
+// The Next handler is just a Request -> Response function: it can be tested without starting the server
 const drilldown = (body: unknown) =>
   POST(
     new Request("http://localhost/api/drilldown", {
@@ -16,10 +16,10 @@ const drilldown = (body: unknown) =>
     }),
   );
 
-describe("/api/drilldown: clique no gráfico sem LLM (e2e)", () => {
+describe("/api/drilldown: chart click without an LLM (e2e)", () => {
   after(() => getAgentClient().close());
 
-  it("clique em uma barra de gênero devolve os jogos daquele gênero", async () => {
+  it("clicking a genre bar returns the games of that genre", async () => {
     const response = await drilldown({
       kind: "games",
       filters: { genre: "RPG" },
@@ -34,10 +34,10 @@ describe("/api/drilldown: clique no gráfico sem LLM (e2e)", () => {
         game.genres.includes("RPG"),
       ),
     );
-    assert.ok(body.stats.elapsedMs >= 0, "traz as estatísticas para o rodapé");
+    assert.ok(body.stats.elapsedMs >= 0, "includes the stats for the footer");
   });
 
-  it("clique em um ano devolve só jogos daquele ano", async () => {
+  it("clicking a year returns only games from that year", async () => {
     const body = await (
       await drilldown({
         kind: "games",
@@ -51,7 +51,7 @@ describe("/api/drilldown: clique no gráfico sem LLM (e2e)", () => {
     );
   });
 
-  it("clique em um ponto/card devolve a ficha do jogo", async () => {
+  it("clicking a point/card returns the game details", async () => {
     const list = await (await drilldown({ kind: "games", filters: {} })).json();
     const appId = list.rows[0].app_id;
 
@@ -61,7 +61,7 @@ describe("/api/drilldown: clique no gráfico sem LLM (e2e)", () => {
     assert.equal(typeof body.rows[0].short_description, "string");
   });
 
-  it("rejeita pedidos inválidos e requisições de outra origem", async () => {
+  it("rejects invalid payloads and cross-origin requests", async () => {
     assert.equal((await drilldown({ kind: "drop-table" })).status, 400);
 
     const crossOrigin = await POST(

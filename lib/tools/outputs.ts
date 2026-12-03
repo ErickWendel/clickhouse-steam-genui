@@ -1,5 +1,5 @@
-// Contrato entre as tools (servidor) e os componentes de generative UI (navegador):
-// o que cada tool devolve no execute é exatamente o que o componente recebe.
+// Contract between the tools (server) and the generative UI components (browser):
+// what each tool returns from execute is exactly what the component receives.
 import type { QueryResult } from "../clickhouse/run-query.ts";
 import type { Dimension, GameField, Metric } from "../queries/catalog.ts";
 import type { Filters } from "../queries/filters.ts";

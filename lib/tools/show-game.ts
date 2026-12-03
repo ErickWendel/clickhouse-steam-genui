@@ -7,24 +7,22 @@ import { findGame } from "../queries/games.ts";
 
 export const showGameInput = z
   .object({
-    title: z.string().describe("Título curto do card, no idioma da resposta"),
+    title: z.string().describe("Short card title, in the response language"),
     name: z
       .string()
       .optional()
-      .describe(
-        'Nome (ou parte do nome) do jogo, ex: "Terraria", "elden ring"',
-      ),
+      .describe('Game name (or part of it), e.g. "Terraria", "elden ring"'),
     sortBy: z
       .enum(gameFieldKeys)
       .optional()
       .describe(
-        'Sem nome: mostra o 1º colocado deste critério (ex: revenue para "o jogo com maior receita")',
+        'Without a name: shows the top game for this criterion (e.g. revenue for "the game with the most revenue")',
       ),
     filters: filtersSchema.optional(),
   })
   .refine((input) => input.name || input.sortBy, {
     message:
-      "Informe name (jogo específico) ou sortBy (o 1º colocado de um critério)",
+      "Provide name (a specific game) or sortBy (the top game for a criterion)",
     path: ["name"],
   });
 
@@ -32,7 +30,7 @@ export type ShowGameInput = z.infer<typeof showGameInput>;
 
 export const showGameTool = tool({
   description:
-    'Mostra a ficha de UM jogo: quando o usuário pergunta por um jogo específico ("fale sobre Terraria") ou por um único vencedor ("qual jogo teve mais receita?"). Não use para listas ou rankings.',
+    'Shows the card of ONE game: when the user asks about a specific game ("tell me about Terraria") or a single winner ("which game made the most revenue?"). Do not use it for lists or rankings.',
   inputSchema: showGameInput,
   execute: async (input, { abortSignal }): Promise<GameShowcaseOutput> => {
     const result = await findGame({ ...input, signal: abortSignal });
@@ -43,7 +41,7 @@ export const showGameTool = tool({
     if (!game)
       return {
         type: "text",
-        value: "Nenhum jogo encontrado. Peça ao usuário para conferir o nome.",
+        value: "No game found. Ask the user to check the name.",
       };
     return {
       type: "json",
@@ -57,7 +55,7 @@ export const showGameTool = tool({
         est_revenue: Math.round(game.est_revenue),
         genres: game.genres,
         developers: game.developers,
-        note: "O usuário já está vendo a ficha do jogo. Comente em 1-3 frases. Receita é estimativa (Boxleiter: reviews × 30 × preço).",
+        note: "The user is already seeing the game card. Comment in 1-3 sentences. Revenue is an estimate (Boxleiter: reviews × 30 × price).",
       },
     };
   },

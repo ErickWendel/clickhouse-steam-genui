@@ -1,5 +1,5 @@
-// Vocabulário fechado das queries. O LLM escolhe chaves destes mapas;
-// só os fragmentos SQL daqui entram na query (nada de SQL vindo do modelo).
+// Closed vocabulary for the queries. The LLM picks keys from these maps;
+// only the SQL fragments defined here go into the query (no SQL from the model).
 import { config } from "../../config.ts";
 
 const {
@@ -9,58 +9,58 @@ const {
   maxPlaytimeHours,
 } = config.queries;
 
-// preço conhecido e plausível (0 sem ser grátis = fora de venda; US$ 999 = jogo de piada)
+// known and plausible price (0 without being free = not for sale; US$ 999 = joke game)
 const validPrice = `NOT is_free AND price > 0 AND price <= ${maxPrice}`;
 const validPlaytime = `playtime_hours > 0 AND playtime_hours <= ${maxPlaytimeHours}`;
 
 export const METRICS = {
-  games: { label: "Jogos", sql: "count()" },
-  owners: { label: "Donos estimados", sql: "sum(owners_mid)" },
-  // receita estimada (Boxleiter): reviews × 30 × preço cheio; grátis = 0
-  revenue: { label: "Receita estimada (US$)", sql: "sum(est_revenue)" },
+  games: { label: "Games", sql: "count()" },
+  owners: { label: "Estimated owners", sql: "sum(owners_mid)" },
+  // estimated revenue (Boxleiter): reviews × 30 × full price; free = 0
+  revenue: { label: "Estimated revenue (US$)", sql: "sum(est_revenue)" },
   reviews: { label: "Reviews", sql: "sum(total_reviews)" },
-  // nota ajustada (score): jogos com poucas reviews não dominam o ranking
+  // adjusted score: games with few reviews do not dominate the ranking
   avg_rating: {
-    label: "Avaliação ajustada média (%)",
+    label: "Average adjusted rating (%)",
     sql: `round(avgIf(score, total_reviews >= ${minReviews}) * 100, 1)`,
   },
   avg_price: {
-    label: "Preço médio (US$)",
+    label: "Average price (US$)",
     sql: `round(avgIf(price, ${validPrice}), 2)`,
   },
   avg_playtime: {
-    label: "Tempo de jogo médio (h)",
+    label: "Average playtime (h)",
     sql: `round(avgIf(playtime_hours, ${validPlaytime}), 1)`,
   },
-  peak_ccu: { label: "Pico de jogadores simultâneos", sql: "sum(peak_ccu)" },
+  peak_ccu: { label: "Peak concurrent players", sql: "sum(peak_ccu)" },
 } as const;
 
 export const DIMENSIONS = {
-  genre: { label: "Gênero", sql: "arrayJoin(genres)" },
+  genre: { label: "Genre", sql: "arrayJoin(genres)" },
   tag: { label: "Tag", sql: "arrayJoin(tags)" },
-  category: { label: "Categoria", sql: "arrayJoin(categories)" },
+  category: { label: "Category", sql: "arrayJoin(categories)" },
   publisher: { label: "Publisher", sql: "arrayJoin(publishers)" },
-  developer: { label: "Desenvolvedora", sql: "arrayJoin(developers)" },
-  year: { label: "Ano", sql: "toString(release_year)" },
-  platform: { label: "Plataforma", sql: "arrayJoin(platforms)" },
-  game: { label: "Jogo", sql: "name" },
+  developer: { label: "Developer", sql: "arrayJoin(developers)" },
+  year: { label: "Year", sql: "toString(release_year)" },
+  platform: { label: "Platform", sql: "arrayJoin(platforms)" },
+  game: { label: "Game", sql: "name" },
 } as const;
 
-// Campos numéricos por jogo (eixos do scatter e ordenação da busca)
+// Numeric fields per game (scatter axes and search sorting)
 export const GAME_FIELDS = {
-  price: { label: "Preço (US$)", sql: "price", where: validPrice },
+  price: { label: "Price (US$)", sql: "price", where: validPrice },
   rating: {
-    label: "Avaliação ajustada (%)",
+    label: "Adjusted rating (%)",
     sql: "round(score * 100, 1)",
     where: `total_reviews >= ${minReviews}`,
   },
   owners: {
-    label: "Donos estimados",
+    label: "Estimated owners",
     sql: "owners_mid",
     where: "owners_mid > 0",
   },
   revenue: {
-    label: "Receita estimada (US$)",
+    label: "Estimated revenue (US$)",
     sql: "est_revenue",
     where: "est_revenue > 0",
   },
@@ -70,12 +70,12 @@ export const GAME_FIELDS = {
     where: "total_reviews > 0",
   },
   playtime: {
-    label: "Tempo de jogo (h)",
+    label: "Playtime (h)",
     sql: "playtime_hours",
     where: validPlaytime,
   },
   peak_ccu: {
-    label: "Pico de jogadores",
+    label: "Peak players",
     sql: "peak_ccu",
     where: "peak_ccu > 0",
   },
@@ -85,11 +85,11 @@ export const GAME_FIELDS = {
     where: "metacritic_score > 0",
   },
   achievements: {
-    label: "Conquistas",
+    label: "Achievements",
     sql: "achievements",
     where: `achievements > 0 AND achievements <= ${maxAchievements}`,
   },
-  release_date: { label: "Lançamento", sql: "release_date", where: "1" },
+  release_date: { label: "Release date", sql: "release_date", where: "1" },
 } as const;
 
 export type Metric = keyof typeof METRICS;
@@ -106,5 +106,5 @@ export const gameFieldKeys = Object.keys(GAME_FIELDS) as [
   ...GameField[],
 ];
 
-// métricas de média ficam ruidosas em grupos pequenos
+// average metrics get noisy in small groups
 export const isAverage = (metric: Metric) => metric.startsWith("avg_");
