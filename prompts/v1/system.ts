@@ -42,7 +42,7 @@ export const getSystemPrompt = (
         "Action, Indie, Adventure, Casual, RPG, Strategy, Simulation, Sports, Racing, Free To Play...",
       tags: "community tags: Rogue-like, Rogue-lite, Pixel Graphics, Open World, Co-op, Souls-like, Metroidvania...",
       related_tables:
-        "game_tags: community votes per tag (rank 1 = the tag that best defines the game); tag_pairs: tags that appear together (already aggregated); companies: one row per company (first_year, developed, published); game_packages: purchase options/editions",
+        "game_tags: community votes per tag (rank 1 = the tag that best defines the game); tag_pairs: tags that appear together (already aggregated); companies: one row per company (first_year, developed, published); game_packages: one row per purchase option with option_name, kind (base, edition, bundle, soundtrack, subscription, commercial_license: exclude it in player analyses), regular_price, sale_price and discount_pct",
       array_columns:
         "genres, tags, categories, publishers, developers and languages are Array(String): in SQL use has(publishers, 'Ubisoft') to filter and arrayJoin(publishers) to group",
       evolution_by_group:

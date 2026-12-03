@@ -33,28 +33,72 @@ ARRAY JOIN
     arrayEnumerate(JSONExtractKeysAndValues(raw, 'tags', 'UInt32')) AS idx
 WHERE app_id IN (SELECT app_id FROM steam.games);
 
--- Purchase options in the store: editions, bundles, soundtracks... (packages[].subs[])
+-- Purchase options in the store, one row per option of each "Buy" box (packages[].subs[]).
+-- The raw text is store markup: "Name - $9.99" or, on sale, "Name - $9.99 $1.99" (regular, then sale)
+-- or "Name - Free". It is split here into a clean name and real price columns, so no one has to parse
+-- text in a query. Prices are a snapshot of the day the data was collected.
 CREATE TABLE steam.game_packages
 (
-    app_id   UInt32 COMMENT 'join with games.app_id',
-    package  String COMMENT 'package name (e.g. Buy Terraria)',
-    option   String COMMENT 'purchase option inside the package (e.g. deluxe edition)',
-    price    Float32 COMMENT 'price of the option on the day the data was collected, in US$'
+    app_id         UInt32 COMMENT 'join with games.app_id',
+    package        String COMMENT 'the Buy box on the store page (e.g. Buy Terraria)',
+    option_name    String COMMENT 'purchase option without the price (e.g. Terraria, Deluxe Edition, Game + Soundtrack)',
+    kind           LowCardinality(String) COMMENT 'base (the game itself) | edition | bundle | soundtrack | subscription | commercial_license (for internet cafés, ignore in player analyses) | other. Heuristic from the name and position on the page',
+    regular_price  Float32 COMMENT 'full price in US$ (0 = free)',
+    sale_price     Float32 COMMENT 'price on the day the data was collected, in US$ (= regular_price when not on sale)',
+    discount_pct   UInt8 COMMENT 'discount on the day the data was collected (0-100)'
 )
 ENGINE = MergeTree
-ORDER BY app_id
-COMMENT 'game × purchase option. E.g. do games with more editions sell more? (count() per app_id JOIN games)';
+ORDER BY (app_id, kind)
+COMMENT 'game × purchase option. 95% of games have a single base option; editions/bundles exist for ~5k games. E.g. do games with paid editions sell more? (countIf(kind = ''edition'') per app_id JOIN games). Filter kind != ''commercial_license''';
 
 INSERT INTO steam.game_packages
-SELECT
+WITH options AS
+(
+    SELECT
+        r.app_id AS app_id,
+        g.name AS game,
+        pkg_idx = 1 AND sub_idx = 1 AS is_first,
+        trim(JSONExtractString(pkg, 'title')) AS package,
+        JSONExtractString(sub, 'text') AS text,
+        toFloat32(JSONExtractFloat(sub, 'price')) AS price,
+        -- "$9.99 / month", "$48.00 / 3 months", "$4.99 / 30 days": the text is the plan itself
+        match(lower(text), '/\\s*([0-9]+\\s*)?(month|day|week|year)s?\\b') AS is_subscription,
+        -- "Name - $9.99 $1.99" / "Name - $0.00 Free" / "Name - Free" -> "Name"
+        trim(replaceRegexpOne(text, '\\s+-\\s+(\\$[0-9.,]+(\\s+(\\$[0-9.,]+|Free))?|Free)\\s*$', '')) AS option_name,
+        -- the prices written in the text: [regular, sale] when on sale
+        arrayMap(x -> toFloat32OrZero(replaceAll(x, ',', '')), extractAll(text, '\\$([0-9.,]+)')) AS text_prices,
+        -- names compared ignoring case, punctuation and ™/® (non-Latin letters are kept)
+        replaceRegexpAll(lower(option_name), '[^\\p{L}\\p{N}]', '') AS option_norm,
+        replaceRegexpAll(lower(game), '[^\\p{L}\\p{N}]', '') AS game_norm
+    FROM steam.games_raw AS r
+    INNER JOIN steam.games AS g USING (app_id)
+    ARRAY JOIN
+        JSONExtractArrayRaw(r.raw, 'packages') AS pkg,
+        arrayEnumerate(JSONExtractArrayRaw(r.raw, 'packages')) AS pkg_idx
+    ARRAY JOIN
+        JSONExtractArrayRaw(pkg, 'subs') AS sub,
+        arrayEnumerate(JSONExtractArrayRaw(pkg, 'subs')) AS sub_idx
+)
+SELECT DISTINCT
     app_id,
-    JSONExtractString(pkg, 'title') AS package,
-    JSONExtractString(sub, 'text')  AS option,
-    JSONExtractFloat(sub, 'price')  AS price
-FROM steam.games_raw
-ARRAY JOIN JSONExtractArrayRaw(raw, 'packages') AS pkg
-ARRAY JOIN JSONExtractArrayRaw(pkg, 'subs') AS sub
-WHERE app_id IN (SELECT app_id FROM steam.games);
+    package,
+    if(is_subscription, text, option_name) AS option_name,
+    multiIf(
+        is_subscription, 'subscription',
+        match(lower(option_name), 'commercial license'), 'commercial_license',
+        option_norm = game_norm, 'base',
+        match(lower(option_name), 'soundtrack|\\bost\\b|artbook|art book'), 'soundtrack',
+        match(lower(option_name), 'bundle|\\bpack\\b|collection|trilogy|\\+'), 'bundle',
+        match(lower(option_name), 'deluxe|gold|ultimate|premium|complete|definitive|collector|supporter|edition|season pass'), 'edition',
+        -- Steam lists the main purchase first: usually the game under its store name
+        is_first, 'base',
+        'other'
+    ) AS kind,
+    -- on sale the text has two prices and the first one is the regular price
+    if(NOT is_subscription AND length(text_prices) >= 2 AND text_prices[1] > price, text_prices[1], price) AS regular_price,
+    price AS sale_price,
+    toUInt8(if(regular_price > 0, round((1 - sale_price / regular_price) * 100), 0)) AS discount_pct
+FROM options;
 
 -- Small dimension: one row per company (developer and/or publisher)
 CREATE TABLE steam.companies

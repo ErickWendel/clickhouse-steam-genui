@@ -71,6 +71,29 @@ describe("run_query: SQL via MCP with a chart picked by the model (no LLM)", () 
     assert.deepEqual(output.ok && output.rows, [["Palworld", 1.6e9]]);
   });
 
+  it("reads NaN/Infinity from the MCP as null instead of failing the query", async () => {
+    // Python's json writes avgIf over an empty group as a bare NaN token
+    const mcp = fakeMcp(() => ({
+      text: '{"columns": ["group", "avg", "max"], "rows": [["Base only", 12.5, Infinity], ["Has edition", NaN, -Infinity]]}',
+    }));
+    const output = await run(createRunQueryTool(mcp.tool), "SELECT 1");
+    assert.equal(output.ok, true);
+    assert.deepEqual(output.ok && output.rows, [
+      ["Base only", 12.5, null],
+      ["Has edition", null, null],
+    ]);
+  });
+
+  it("keeps NaN inside text values untouched", async () => {
+    const mcp = fakeMcp(() => ({
+      text: '{"columns": ["name"], "rows": [["NaN Hunter, Infinity Edition"]]}',
+    }));
+    const output = await run(createRunQueryTool(mcp.tool), "SELECT 1");
+    assert.deepEqual(output.ok && output.rows, [
+      ["NaN Hunter, Infinity Edition"],
+    ]);
+  });
+
   it("counts failures and tells the model to give up after the limit", async () => {
     const mcp = fakeMcp(() => ({
       isError: true,

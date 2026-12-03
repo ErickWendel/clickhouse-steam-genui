@@ -12,7 +12,7 @@ export const RELATIONS = [
   {
     from: "game_packages.app_id",
     to: "games.app_id",
-    how: "JOIN steam.games g USING app_id",
+    how: "JOIN steam.games g USING app_id (usually WHERE kind != 'commercial_license')",
   },
   {
     from: "companies.name",
