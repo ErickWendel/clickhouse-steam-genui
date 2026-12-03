@@ -97,6 +97,37 @@ describe("Relational schema and agent JOINs (e2e)", () => {
     assert.equal(rows[0].games, rows[1].games);
   });
 
+  it("game_packages splits the store text into a clean name, kind and prices (Terraria)", async () => {
+    const rows = await query(
+      "SELECT option_name, kind, regular_price, sale_price, discount_pct FROM steam.game_packages WHERE app_id = 105600 ORDER BY kind",
+    );
+    const base = rows.find((row) => row.kind === "base");
+    assert.equal(base?.option_name, "Terraria", "no price left in the name");
+    assert.ok(Number(base?.regular_price) >= Number(base?.sale_price));
+    assert.ok(rows.some((row) => row.kind === "commercial_license"));
+    assert.ok(
+      rows.some((row) => row.kind === "bundle"),
+      "Terraria 4-Pack",
+    );
+  });
+
+  it("game_packages prices are consistent and the names carry no store prices", async () => {
+    const [row] = await query(`
+      SELECT
+        countIf(regular_price < sale_price) AS sale_above_regular,
+        countIf(discount_pct > 100) AS bad_discount,
+        countIf(kind != 'subscription' AND match(option_name, ' - [$][0-9.,]+( [$][0-9.,]+)?$')) AS price_in_name,
+        uniqExact(kind) AS kinds
+      FROM steam.game_packages`);
+    assert.equal(row!.sale_above_regular, 0);
+    assert.equal(row!.bad_discount, 0);
+    assert.equal(row!.price_in_name, 0);
+    assert.ok(
+      Number(row!.kinds) >= 6,
+      "base, edition, bundle, soundtrack, subscription, commercial_license",
+    );
+  });
+
   it("the agent JOINs game_tags and games", async () => {
     const rows = await query(`
       SELECT t.tag, count() AS games FROM steam.game_tags t

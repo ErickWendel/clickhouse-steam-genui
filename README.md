@@ -81,7 +81,7 @@ question (text or voice)
   | `game_tags` | game × tag, with votes | which tags best define high-revenue games? |
   | `tag_pairs` | tag × tag (materialized view + SummingMergeTree) | what goes best with roguelike? |
   | `companies` + `companies_dict` | one row per company (in-memory dictionary for `dictGet`) | do veteran publishers make better games? |
-  | `game_packages` | game × purchase option | do games with more editions sell more? |
+  | `game_packages` | game × purchase option, with a clean name, kind (base, edition, bundle, soundtrack, subscription...) and regular/sale prices | do games with paid editions sell more? |
 
 - **Cancel aborts everything.** The stop button fires `req.signal`, which interrupts the LLM and the tools, and `abort_signal` ends the query. With `cancel_http_readonly_queries_on_client_close`, ClickHouse kills the query on the server.
 - **Secrets are validated up front.** `lib/env.ts` (env-var) checks the whole `.env` on first use and lists every missing or invalid variable in one error.

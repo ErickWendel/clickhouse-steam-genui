@@ -89,7 +89,7 @@ Ground rules:
 - `002_transform.sql`: rebuild `steam.games` from `games_raw` with `JSONExtract*` (one wide row per game, `ORDER BY (release_year, app_id)`). Cleaning in SQL: drop rows without a name, without a valid date, playtest builds without a developer, and future release dates. Derive `owners_mid` from the owners range, an adjusted rating `score` (games with few reviews don't dominate), `est_revenue` (Boxleiter: reviews × 30 × full price; free = 0), `playtime_hours`, `platforms`. Every column gets a `COMMENT`, because the agent reads the schema from them.
 - `004_relations.sql`, only where the grain changes:
   - `game_tags` (game × tag with votes), `ORDER BY (tag, app_id)`
-  - `game_packages` (game × purchase option)
+  - `game_packages` (game × purchase option): parse the store text ("Name - $9.99 $1.99" = regular then sale) into `option_name`, `kind` (base/edition/bundle/soundtrack/subscription/commercial_license), `regular_price`, `sale_price`, `discount_pct`
   - `companies` (one row per company: games developed/published, first and last year, revenue) plus `companies_dict` (`COMPLEX_KEY_HASHED`) for `dictGet`
   - `tag_pairs`: a `SummingMergeTree` fed by a materialized view on `games` that emits every pair of tags in both directions, so "what goes with Roguelike?" is just `WHERE tag_a = 'Rogue-like'`. The table comment tells the model to always use `sum()` with `GROUP BY`.
   - Table and column comments state the JOIN keys.

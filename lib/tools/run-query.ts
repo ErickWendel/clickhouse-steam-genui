@@ -147,12 +147,22 @@ const textOf = (result: McpCallResult) =>
   result.content?.find((c) => c.type === "text")?.text ?? "";
 
 // The MCP returns {columns, rows} as JSON text (in structuredContent.result and in content)
+// The MCP serializes with Python's json, which writes NaN/Infinity (e.g. avgIf over an empty
+// group) as bare tokens that JSON.parse rejects. They become null: a missing value, not an SQL error
+const parseJson = (text: string) =>
+  JSON.parse(
+    text.replace(
+      /([[,:]\s*)-?(?:NaN|Infinity)(?=\s*[,\]}])/g,
+      (_, before: string) => `${before}null`,
+    ),
+  );
+
 const parseRows = (result: McpCallResult) => {
   const structured = result.structuredContent as
     | { result?: unknown }
     | undefined;
   const raw = structured?.result ?? structured ?? textOf(result);
-  const payload = (typeof raw === "string" ? JSON.parse(raw || "{}") : raw) as {
+  const payload = (typeof raw === "string" ? parseJson(raw || "{}") : raw) as {
     columns?: string[];
     rows?: unknown[][];
   };
