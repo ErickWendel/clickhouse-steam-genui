@@ -12,6 +12,9 @@ export const ptBR = {
     title: "Steam Analyst · ClickHouse + Generative UI",
     theme: "Alternar tema",
     language: "Idioma",
+    model: "Modelo",
+    fallback: "Fallback automático, nesta ordem:",
+    free: "grátis",
   },
   thread: {
     welcome: "Pergunte qualquer coisa sobre ~140 mil jogos da Steam",

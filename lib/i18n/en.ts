@@ -13,6 +13,9 @@ export const en: Messages = {
     title: "Steam Analyst · ClickHouse + Generative UI",
     theme: "Toggle theme",
     language: "Language",
+    model: "Model",
+    fallback: "Automatic fallback, in this order:",
+    free: "free",
   },
   thread: {
     welcome: "Ask anything about ~140k Steam games",

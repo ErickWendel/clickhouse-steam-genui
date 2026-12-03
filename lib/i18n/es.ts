@@ -13,6 +13,9 @@ export const es: Messages = {
     title: "Steam Analyst · ClickHouse + Generative UI",
     theme: "Cambiar tema",
     language: "Idioma",
+    model: "Modelo",
+    fallback: "Fallback automático, en este orden:",
+    free: "gratis",
   },
   thread: {
     welcome: "Pregunta lo que quieras sobre ~140 mil juegos de Steam",
