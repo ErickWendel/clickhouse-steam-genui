@@ -61,6 +61,25 @@ describe("/api/drilldown: chart click without an LLM (e2e)", () => {
     assert.equal(typeof body.rows[0].short_description, "string");
   });
 
+  it("clicking a month in a free-SQL chart returns games released in that month", async () => {
+    const body = await (
+      await drilldown({
+        kind: "games",
+        filters: { genre: "Indie", month: 7, minReviews: 100 },
+      })
+    ).json();
+    assert.ok(body.rows.length > 0);
+    assert.match(body.sql, /toMonth\(release_date\)/);
+    assert.equal(body.params.month, 7);
+  });
+
+  it("clicking a game name in a free-SQL chart returns its card", async () => {
+    const response = await drilldown({ kind: "gameByName", name: "Terraria" });
+    const body = await response.json();
+    assert.equal(body.kind, "game");
+    assert.equal(body.rows[0].name, "Terraria");
+  });
+
   it("rejects invalid payloads and cross-origin requests", async () => {
     assert.equal((await drilldown({ kind: "drop-table" })).status, 400);
 

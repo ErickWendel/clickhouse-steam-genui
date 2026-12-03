@@ -66,10 +66,27 @@ Everything you need to run Steam Analyst on your machine, from zero accounts to 
   - prints the row count and size of each table at the end
 - Takes a few minutes, mostly upload time. Running it again rebuilds everything from scratch
 
+### Why the data is modeled this way
+
+The goal: answer most questions in milliseconds from ready-made queries, **and** still let the agent write complex SQL (JOINs, co-occurrence, company history) when a question goes beyond them. These are the decisions that make both possible:
+
+- **ELT, not ETL.** Node only transports: each game goes into `games_raw` as a JSON string (`ZSTD(3)` compressed). All cleaning happens in SQL inside ClickHouse (`002_transform.sql`), so fixing a rule means re-running SQL, not re-uploading 1 GB
+- **One wide table for the common case.** `games` has one row per game with arrays (`genres`, `tags`, `publishers`...) and derived columns (`owners_mid`, `score`, `est_revenue`, `playtime_hours`). Columnar storage + `arrayJoin`/`has()` answers rankings and trends without any JOIN. `ORDER BY (release_year, app_id)` makes year filters skip whole parts of the table
+- **Cleaning rules live in SQL.** Rows without a name or a valid date, playtest builds without a developer and future releases are dropped. Outliers (US$ 999 joke prices, achievement spam, impossible playtimes) are kept, but `config.ts` keeps them out of averages and axes
+- **Related tables only where the grain changes.** A JOIN in ClickHouse holds the right side in memory, so it is reserved for data that cannot live in the wide row:
+  - `game_tags`: game × tag **with community votes** (the wide table keeps only names), `ORDER BY (tag, app_id)` so "games of tag X" reads a contiguous range
+  - `game_packages`: game × purchase option (editions, bundles, soundtracks)
+  - `companies`: one row per company with games developed/published, first and last year and revenue, precomputed once
+- **Materialized view for co-occurrence.** `tag_pairs_mv` is an insert trigger on `games`: every batch emits all pairs of tags of each game, in both directions, into `tag_pairs` (`SummingMergeTree`, which adds up rows with the same key in the background). "What goes with roguelike?" becomes `WHERE tag_a = 'Rogue-like' GROUP BY tag_b` over ~150k rows instead of a self-JOIN over 1M+ tag rows. Always `sum()` + `GROUP BY`: rows not yet merged can repeat
+- **Dictionary for lookups.** `companies_dict` (`COMPLEX_KEY_HASHED`) keeps `companies` in memory, so `dictGet('steam.companies_dict', 'first_year', publisher)` enriches millions of rows without a JOIN. The read-only user needs `GRANT dictGet` for it
+- **The schema documents itself.** Every table and column has a `COMMENT` with its meaning and JOIN keys. `describe_schema` reads them from `system.tables`/`system.columns`, so changing the `.sql` changes what the model knows, with no prompt to keep in sync
+- **The database enforces the limits, not the prompt.** The agent's SQL runs as `steam_agent`: read-only, `SELECT` only on `steam.*`, 5 s, 10k result rows, memory and JOIN-memory caps, and an hourly quota (`003_readonly_user.sql`)
+
 ## 8. Check that everything works
 
 - `npm test`: data layer, guardrails, schema/JOINs, tools and drill-down against your Cloud service. No LLM involved, so it is fast and free
 - Optional: `npm run eval` sends real questions to each free model and checks which tool it picks. Use it to reorder `config.llm.models` in `config.ts`
+- Optional: `npm run qa` runs whole conversations (the default suggestions and multi-turn follow-ups) through the same agent loop as the app, and reports the tools and charts used, invalid tool inputs and SQL failures
 
 ## 9. Run the app
 
@@ -94,5 +111,7 @@ Everything you need to run Steam Analyst on your machine, from zero accounts to 
 - **`execute` gives the UI every row.** It calls the ready-made functions in `lib/queries` and forwards the `abortSignal`, so the stop button cancels the query in ClickHouse
 - **`toModelOutput` gives the model only a summary.** Fewer tokens, faster answers and fewer invented numbers
 - **The toolkit is the generative UI.** The tool name on the server links its result to the React component with the same name (`components/tools/toolkit.tsx`)
-- **Drill-down skips the LLM.** Clicking a chart reuses the same queries through `/api/drilldown`, and the footer shows ClickHouse's real milliseconds
+- **Drill-down skips the LLM.** Clicking any chart, including free-SQL ones, opens the item's games through `/api/drilldown`, and the footer shows ClickHouse's real milliseconds. For free SQL, the model says in `chart.drilldown` what the x column is and which filters its query used. "Ask the agent" in the panel is the explicit way to send a new question
+- **Follow-ups know what is on screen.** Drill-downs the user opened travel with the next message (`uiContext`), so "what do these games have in common?" refers to the clicked list
+- **Presentation hints never fail a tool call.** An invalid chart type, too many pie slices or an out-of-range limit fall back or get clamped (`.catch`, `lenientInt`) instead of throwing away a good answer
 - **ClickHouse protects the database, not the prompt.** `steam_agent` is read-only, can only `SELECT` from `steam.*`, and has time, row, memory and quota limits

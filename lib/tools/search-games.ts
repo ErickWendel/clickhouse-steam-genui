@@ -1,5 +1,6 @@
 import { tool } from "ai";
 import { z } from "zod";
+import { lenientInt } from "./lenient.ts";
 import type { SearchOutput } from "./outputs.ts";
 import { config } from "../../config.ts";
 import { gameFieldKeys } from "../queries/catalog.ts";
@@ -12,7 +13,7 @@ export const searchGamesInput = z.object({
     .enum(gameFieldKeys)
     .default("reviews")
     .describe("Sorting (always highest to lowest)"),
-  limit: z.number().int().min(1).max(config.queries.maxGames).default(12),
+  limit: lenientInt(1, config.queries.maxGames, 12),
   filters: filtersSchema.optional(),
 });
 

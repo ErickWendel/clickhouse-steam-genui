@@ -5,6 +5,7 @@ import { useI18n } from "@/components/i18n/locale-provider";
 import { ToolCard } from "../tool-card";
 import type { RunQueryOutput } from "../types";
 import { SqlAttempt } from "./sql-attempt";
+import { resolveChart, toRows } from "./chart-spec";
 import { SqlChart } from "./sql-chart";
 
 export const SqlResult = ({ output }: { output: RunQueryOutput }) => {
@@ -15,10 +16,9 @@ export const SqlResult = ({ output }: { output: RunQueryOutput }) => {
   const formatCell = (cell: unknown) =>
     typeof cell === "number" ? fmt.number(cell) : String(cell);
 
-  // [["Palworld", 22.4], ...] -> [{ name: "Palworld", price: 22.4 }, ...] (Recharts format)
-  const rows = output.rows.map((row) =>
-    Object.fromEntries(output.columns.map((col, i) => [col, row[i]])),
-  );
+  const rows = toRows(output.columns, output.rows);
+  // no drawable chart (asked for a table, or the data doesn't fit the chart): open the table
+  const tableOnly = !resolveChart(output.chart, output.columns, rows);
   const badge =
     output.attempt > 1
       ? t.sql.fixedOnAttempt(output.attempt)
@@ -32,7 +32,7 @@ export const SqlResult = ({ output }: { output: RunQueryOutput }) => {
         columns={output.columns}
         rows={rows}
       />
-      <details className="group" open={output.chart.type === "table"}>
+      <details className="group" open={tableOnly}>
         <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer list-none items-center gap-1.5 text-xs select-none">
           <TableIcon className="size-3.5" />
           {output.rows.length} {t.sql.rows} ·{" "}

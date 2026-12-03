@@ -15,7 +15,7 @@ export const en: Messages = {
     language: "Language",
   },
   thread: {
-    welcome: "Ask anything about ~120k Steam games",
+    welcome: "Ask anything about ~140k Steam games",
     placeholder: "Ask or click the microphone…",
     discardRecording: "Discard recording",
     reasoning: "Reasoning",
@@ -28,6 +28,8 @@ export const en: Messages = {
     failed: "Tool failed",
     cancelledShort: "Cancelled",
     unfinished: "The query did not finish",
+    invalidInput:
+      "The model sent invalid parameters to this tool and will try again",
     loading: {
       rank_by: "Ranking in ClickHouse…",
       trend_over_time: "Aggregating year by year…",
@@ -44,6 +46,9 @@ export const en: Messages = {
     rowsRead: "rows read",
     processed: "processed",
     back: "Back",
+    askAgent: "Ask the agent",
+    noAutoDetail: "This item has no automatic drill-down.",
+    askPrompt: (label: string) => `Analyze in more detail: "${label}"`,
     cancel: "Cancel",
     games: "games",
     topGames: "Top games",
@@ -57,9 +62,9 @@ export const en: Messages = {
   },
   nextSteps: { title: "Explore next", yes: "Yes", no: "No" },
   sql: {
-    clickToAsk: "Click an item to ask the agent for details",
-    drillPrompt: (title: string, column: string, value: string) =>
-      `Drill into "${value}" (${column}) from "${title}": which games are behind this number?`,
+    clickToDrill:
+      "Click an item to see its games (straight from ClickHouse, no AI)",
+    radarHint: "Each axis goes from 0 to 100% of that measure's largest value",
     viaMcp: "SQL via MCP",
     fixedOnAttempt: (n: number) => `fixed on attempt ${n}`,
     attemptFailed: (n: number) => `Attempt ${n} failed`,
@@ -112,40 +117,40 @@ export const en: Messages = {
   },
   suggestions: [
     {
-      title: "Achievements vs playtime",
-      label: "do more achievements keep players longer?",
+      title: "RPG deep dive",
+      label: "dashboard with 3 charts",
       prompt:
-        "Do games with more achievements keep players longer? Correlate number of achievements with average playtime",
+        "Build an RPG dashboard: releases per year stacked by the 4 most common tags, top 10 games by estimated revenue and price vs rating as bubbles sized by owners",
     },
     {
       title: "Tags that go together",
       label: "what pairs with roguelike?",
       prompt:
-        "Which tags show up most often together with roguelike? And which of those combinations has the highest estimated revenue?",
+        "Which tags pair best with roguelike? Show how many games have each pair as bars and the estimated revenue as a line",
     },
     {
       title: "Veterans vs newcomers",
-      label: "do older publishers make better games?",
+      label: "on a radar chart",
       prompt:
-        "Do veteran publishers (first game before 2010) make better games than newcomers? Compare average adjusted rating and estimated revenue",
+        "Do veteran publishers (first game before 2010) make better games than newcomers? Compare average adjusted rating, estimated revenue, playtime and price on a radar",
     },
     {
-      title: "Most profitable publishers",
-      label: "with 10+ games",
+      title: "Heatmap",
+      label: "rating by genre and year",
       prompt:
-        "Which publishers with at least 10 games have the highest average estimated revenue per game?",
+        "Heatmap of the average adjusted rating by genre and release year, from 2015 to 2024, for the 8 genres with the most games",
     },
     {
       title: "Best month",
       label: "to launch an indie",
       prompt:
-        "What's the best month to launch an indie game? Compare number of releases and average adjusted rating by month",
+        "What's the best month to launch an indie game? Show releases as bars and average adjusted rating as a line, by month",
     },
     {
-      title: "Full dashboard",
-      label: "on RPGs in 3 charts",
+      title: "Revenue champion",
+      label: "game card + tag treemap",
       prompt:
-        "Build an RPG dashboard with 3 charts: releases per year, top 10 games by estimated revenue and price vs rating",
+        "Which indie game made the most estimated revenue? Show its game card and a treemap of the 12 tags with the most estimated revenue among indies",
     },
   ],
 };

@@ -33,6 +33,13 @@ export const filtersSchema = z
       .max(2030)
       .optional()
       .describe("Last release year"),
+    month: z
+      .number()
+      .int()
+      .min(1)
+      .max(12)
+      .optional()
+      .describe("Release month (1-12)"),
     minPrice: z.number().min(0).optional().describe("Minimum price in US$"),
     maxPrice: z.number().min(0).optional().describe("Maximum price in US$"),
     minReviews: z
@@ -75,6 +82,8 @@ export const buildWhere = (filters: Filters = {}, extra: string[] = []) => {
     add("release_year >= {yearFrom:UInt16}", "yearFrom", filters.yearFrom);
   if (filters.yearTo)
     add("release_year <= {yearTo:UInt16}", "yearTo", filters.yearTo);
+  if (filters.month)
+    add("toMonth(release_date) = {month:UInt8}", "month", filters.month);
   if (filters.minPrice !== undefined)
     add("price >= {minPrice:Float32}", "minPrice", filters.minPrice);
   if (filters.maxPrice !== undefined)

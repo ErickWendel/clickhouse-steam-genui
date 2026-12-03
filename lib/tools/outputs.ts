@@ -10,7 +10,7 @@ import type { TrendPoint } from "../queries/trend.ts";
 
 export type RankOutput = QueryResult<RankRow> & {
   title: string;
-  variant: "bar" | "horizontal-bar" | "pie";
+  variant: "bar" | "horizontal-bar" | "pie" | "treemap";
   dimension: Dimension;
   metric: Metric;
   dimensionLabel: string;

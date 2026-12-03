@@ -1,43 +1,105 @@
 import { tool, type JSONValue, type Tool } from "ai";
 import { z } from "zod";
 import { config } from "../../config.ts";
+import { filtersSchema } from "../queries/filters.ts";
+import { describeSchema } from "../queries/schema.ts";
 
 type SqlState = { failures: number };
 
-// The model wrote the SQL, so it knows what each column means: it picks the chart
+// The model wrote the SQL, so it knows what each column means: it picks the chart.
+// Presentation hints never fail the call: an invalid value falls back (.catch) instead of
+// turning a good query into a validation error on screen.
+export const SQL_CHART_TYPES = [
+  "bar",
+  "horizontal-bar",
+  "stacked-bar",
+  "line",
+  "area",
+  "stacked-area",
+  "combo",
+  "pie",
+  "treemap",
+  "scatter",
+  "bubble",
+  "heatmap",
+  "radar",
+  "kpi",
+  "table",
+] as const;
+
+// what a click on an item means, so the UI can open its games without asking the LLM
+export const DRILLDOWN_BY = [
+  "game",
+  "genre",
+  "tag",
+  "category",
+  "publisher",
+  "developer",
+  "year",
+  "month",
+  "platform",
+  "none",
+] as const;
+
 export const sqlChartSchema = z
   .object({
     type: z
-      .enum([
-        "bar",
-        "horizontal-bar",
-        "line",
-        "area",
-        "pie",
-        "scatter",
-        "table",
-      ])
+      .enum(SQL_CHART_TYPES)
+      .catch("table")
       .describe(
-        "bar/horizontal-bar: ranking (horizontal for long names); line/area: evolution over time; pie: composition with up to 6 slices; scatter: two measures per item; table: everything else",
+        [
+          "bar/horizontal-bar: ranking (horizontal for long names)",
+          "stacked-bar: parts of a total per category (needs series)",
+          "line/area: evolution over time; stacked-area: composition over time (needs series)",
+          "combo: two measures on different scales over the same x (e.g. releases and avg rating per month): first y = bars on the left axis, the others = lines on the right axis",
+          "pie: composition with up to 6 slices; treemap: composition with many items",
+          "scatter: two measures per item (x and y[0]); bubble: scatter + size column",
+          "heatmap: a measure across two categories (x, series, y[0]), e.g. rating by genre × year",
+          "radar: compare a few items (series rows) across several measures (y columns)",
+          "kpi: one row of headline numbers (e.g. an average or a comparison of 2-4 values)",
+          "table: everything else",
+        ].join("; "),
       ),
     x: z
       .string()
       .describe(
-        "X axis / category column (e.g. name, year). In a scatter, the 1st measure",
+        "X axis / category column (e.g. name, year, month). In a scatter, the 1st measure",
       ),
     y: z
       .array(z.string())
       .min(1)
-      .max(3)
       .describe(
-        "Numeric column(s) to plot. In a scatter, the 2nd measure. Only combine columns on the same scale (a 0-1 score and revenue in millions on the same axis flatten the score): when in doubt, use one column and comment on the other in the text",
+        "Numeric column(s) to plot. In a scatter, the 2nd measure. Bar/line/area put measures with very different scales on a second axis automatically; prefer combo when mixing a count with a rating or revenue",
       ),
     series: z
       .string()
       .optional()
+      .catch(undefined)
       .describe(
-        "Optional: column that splits the series when the result is in long format (e.g. year, publisher, games -> series: publisher). Becomes one line/bar per value",
+        "Optional: column that splits the series when the result is in long format (e.g. year, publisher, games -> series: publisher). Required for stacked-bar, stacked-area and heatmap",
       ),
+    size: z
+      .string()
+      .optional()
+      .catch(undefined)
+      .describe("bubble only: numeric column for the bubble size"),
+    drilldown: z
+      .object({
+        by: z
+          .enum(DRILLDOWN_BY)
+          .catch("none")
+          .describe(
+            "What the x value of a clicked item is (game name, genre, tag, year, month 1-12...). The UI then lists that item's games straight from ClickHouse, without a new question. If the SELECT has an app_id column, a click opens the game card",
+          ),
+        filters: filtersSchema
+          .optional()
+          .catch(undefined)
+          .describe(
+            "The WHERE of your query expressed as filters (e.g. genre Indie, minReviews 100), so the clicked item's games match what the chart counted",
+          ),
+      })
+      .optional()
+      .catch(undefined),
   })
   .describe(
     "How to visualize the result. Use the column names/aliases from your SELECT",
@@ -56,7 +118,24 @@ export type SqlChart = z.infer<typeof sqlChartSchema>;
 type Common = { title: string; sql: string; attempt: number; chart: SqlChart };
 export type RunQueryOutput =
   | (Common & { ok: true; columns: string[]; rows: unknown[][] })
-  | (Common & { ok: false; error: string; gaveUp: boolean });
+  | (Common & { ok: false; error: string; gaveUp: boolean; hint?: string });
+
+// "Unknown column/table" means the model guessed a name: answer with the real ones,
+// so it fixes the SQL in one step instead of spending another attempt on describe_schema
+const UNKNOWN_NAME =
+  /UNKNOWN_IDENTIFIER|UNKNOWN_TABLE|Unknown expression|Missing columns|Unknown table/i;
+let columnsHint: Promise<string> | undefined;
+const getColumnsHint = () =>
+  (columnsHint ??= describeSchema()
+    .then(({ tables }) =>
+      tables
+        .map((t) => `${t.name}(${t.columns.map((c) => c.name).join(", ")})`)
+        .join("; "),
+    )
+    .catch((error) => {
+      columnsHint = undefined;
+      throw error;
+    }));
 
 type McpCallResult = {
   isError?: boolean;
@@ -123,11 +202,15 @@ export const createRunQueryTool = (
       } catch (error) {
         state.failures++;
         const message = error instanceof Error ? error.message : String(error);
+        const hint = UNKNOWN_NAME.test(message)
+          ? await getColumnsHint().catch(() => undefined)
+          : undefined;
         return {
           ...common,
           ok: false,
           gaveUp: false,
           error: cleanError(message),
+          ...(hint ? { hint: `Existing tables and columns: ${hint}` } : {}),
         };
       }
     },
@@ -152,7 +235,7 @@ export const createRunQueryTool = (
       }
       return {
         type: "text",
-        value: `ClickHouse error (attempt ${output.attempt} of ${config.llm.maxSqlFailures}): ${output.error}\nFix the SQL. If the error is about a column or table, call describe_schema.`,
+        value: `ClickHouse error (attempt ${output.attempt} of ${config.llm.maxSqlFailures}): ${output.error}\n${output.hint ? `${output.hint}\nFix the SQL using only these names.` : "Fix the SQL. If the error is about a column or table, call describe_schema."}`,
       };
     },
   });

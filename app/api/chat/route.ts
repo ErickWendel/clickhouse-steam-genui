@@ -6,6 +6,7 @@ import {
 } from "ai";
 import { config } from "../../../config.ts";
 import { finishedWithSuggestions } from "../../../lib/agent/stop-conditions.ts";
+import { recentClicks } from "../../../lib/agent/ui-context.ts";
 import { getModel } from "../../../lib/llm.ts";
 import { createTools } from "../../../lib/tools/index.ts";
 import { getSystemPrompt } from "../../../prompts/v1/system.ts";
@@ -23,13 +24,22 @@ export async function POST(req: Request) {
   }
 
   // locale comes from the UI language picker (pt-BR, en or es)
-  const { messages, locale }: { messages: UIMessage[]; locale?: string } =
+  // uiContext = drill-downs the user opened by clicking charts (validated in recentClicks)
+  const {
+    messages,
+    locale,
+    uiContext,
+  }: { messages: UIMessage[]; locale?: string; uiContext?: unknown } =
     await req.json();
+  const clicks = recentClicks(
+    uiContext,
+    new Set(messages.map((message) => message.id)),
+  );
   const tools = await createTools();
 
   const result = streamText({
     ...getModel(),
-    system: getSystemPrompt(locale),
+    system: getSystemPrompt(locale, clicks),
     messages: await convertToModelMessages(messages, { tools }),
     tools,
     temperature: config.llm.temperature,

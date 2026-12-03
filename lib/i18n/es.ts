@@ -15,7 +15,7 @@ export const es: Messages = {
     language: "Idioma",
   },
   thread: {
-    welcome: "Pregunta lo que quieras sobre ~120 mil juegos de Steam",
+    welcome: "Pregunta lo que quieras sobre ~140 mil juegos de Steam",
     placeholder: "Pregunta o haz clic en el micrófono…",
     discardRecording: "Descartar grabación",
     reasoning: "Razonamiento",
@@ -28,6 +28,8 @@ export const es: Messages = {
     failed: "La herramienta falló",
     cancelledShort: "Cancelado",
     unfinished: "La consulta no terminó",
+    invalidInput:
+      "El modelo envió parámetros inválidos a esta herramienta y lo intentará de nuevo",
     loading: {
       rank_by: "Calculando el ranking en ClickHouse…",
       trend_over_time: "Agregando año por año…",
@@ -44,6 +46,9 @@ export const es: Messages = {
     rowsRead: "filas leídas",
     processed: "procesados",
     back: "Volver",
+    askAgent: "Preguntar al agente",
+    noAutoDetail: "Este elemento no tiene detalle automático.",
+    askPrompt: (label: string) => `Analiza con más detalle: "${label}"`,
     cancel: "Cancelar",
     games: "juegos",
     topGames: "Top juegos",
@@ -58,9 +63,9 @@ export const es: Messages = {
   },
   nextSteps: { title: "Explora también", yes: "Sí", no: "No" },
   sql: {
-    clickToAsk: "Haz clic en un elemento para pedir detalles al agente",
-    drillPrompt: (title: string, column: string, value: string) =>
-      `Detalla "${value}" (${column}) del resultado "${title}": ¿qué juegos están detrás de este número?`,
+    clickToDrill:
+      "Haz clic en un elemento para ver sus juegos (directo en ClickHouse, sin IA)",
+    radarHint: "Cada eje va de 0 a 100% del mayor valor de esa medida",
     viaMcp: "SQL vía MCP",
     fixedOnAttempt: (n: number) => `corregido en el intento ${n}`,
     attemptFailed: (n: number) => `El intento ${n} falló`,
@@ -113,40 +118,40 @@ export const es: Messages = {
   },
   suggestions: [
     {
-      title: "Logros vs tiempo de juego",
-      label: "¿más logros enganchan más?",
+      title: "Radiografía de RPG",
+      label: "panel con 3 gráficos",
       prompt:
-        "¿Los juegos con más logros enganchan más al jugador? Correlaciona número de logros con tiempo medio de juego",
+        "Arma un panel sobre RPG: lanzamientos por año apilados por las 4 etiquetas más comunes, top 10 juegos por ingresos estimados y precio vs valoración en burbujas por número de dueños",
     },
     {
-      title: "Tags que combinan",
-      label: "¿qué va junto con roguelike?",
+      title: "Etiquetas que combinan",
+      label: "¿qué va con roguelike?",
       prompt:
-        "¿Qué tags aparecen más junto con roguelike? ¿Y cuál de esas combinaciones tiene el mayor ingreso estimado?",
+        "¿Qué etiquetas combinan mejor con roguelike? Muestra cuántos juegos tiene cada par en barras y los ingresos estimados en línea",
     },
     {
-      title: "Veteranas vs nuevas",
-      label: "¿las editoras antiguas hacen mejores juegos?",
+      title: "Veteranas vs debutantes",
+      label: "en un gráfico de radar",
       prompt:
-        "¿Las editoras veteranas (primer juego antes de 2010) hacen mejores juegos que las nuevas? Compara la valoración ajustada y el ingreso estimado medio",
+        "¿Las publishers veteranas (primer juego antes de 2010) hacen mejores juegos que las debutantes? Compara valoración ajustada, ingresos estimados, tiempo de juego y precio medios en un radar",
     },
     {
-      title: "Editoras más rentables",
-      label: "con 10+ juegos",
+      title: "Mapa de calor",
+      label: "valoración por género y año",
       prompt:
-        "¿Qué editoras con al menos 10 juegos tienen los mayores ingresos estimados medios por juego?",
+        "Mapa de calor de la valoración ajustada media por género y año de lanzamiento, de 2015 a 2024, para los 8 géneros con más juegos",
     },
     {
       title: "Mejor mes",
       label: "para lanzar un indie",
       prompt:
-        "¿Cuál es el mejor mes para lanzar un juego indie? Compara número de lanzamientos y valoración ajustada media por mes",
+        "¿Cuál es el mejor mes para lanzar un juego indie? Muestra los lanzamientos en barras y la valoración ajustada media en línea, por mes",
     },
     {
-      title: "Panel completo",
-      label: "de RPG en 3 gráficos",
+      title: "Campeón de ingresos",
+      label: "ficha + treemap de etiquetas",
       prompt:
-        "Arma un panel sobre RPG con 3 gráficos: lanzamientos por año, top 10 juegos por ingresos estimados y precio vs valoración",
+        "¿Qué juego indie tuvo los mayores ingresos estimados? Muestra su ficha y un treemap de las 12 etiquetas con más ingresos estimados entre los indies",
     },
   ],
 };

@@ -1,4 +1,4 @@
-// Textos da interface em português (idioma padrão). en.ts e es.ts seguem este formato.
+// UI text in Portuguese (the default language). en.ts and es.ts follow this shape.
 export const ptBR = {
   meta: {
     flag: "🇧🇷",
@@ -14,7 +14,7 @@ export const ptBR = {
     language: "Idioma",
   },
   thread: {
-    welcome: "Pergunte qualquer coisa sobre ~120 mil jogos da Steam",
+    welcome: "Pergunte qualquer coisa sobre ~140 mil jogos da Steam",
     placeholder: "Pergunte ou clique no microfone…",
     discardRecording: "Descartar gravação",
     reasoning: "Raciocínio",
@@ -27,6 +27,8 @@ export const ptBR = {
     failed: "Ferramenta falhou",
     cancelledShort: "Cancelado",
     unfinished: "A consulta não terminou",
+    invalidInput:
+      "O modelo enviou parâmetros inválidos para esta ferramenta e vai tentar de novo",
     loading: {
       rank_by: "Calculando ranking no ClickHouse…",
       trend_over_time: "Agregando ano a ano…",
@@ -43,6 +45,9 @@ export const ptBR = {
     rowsRead: "linhas lidas",
     processed: "processados",
     back: "Voltar",
+    askAgent: "Perguntar ao agente",
+    noAutoDetail: "Este item não tem detalhamento automático.",
+    askPrompt: (label: string) => `Analise com mais detalhes: "${label}"`,
     cancel: "Cancelar",
     games: "jogos",
     topGames: "Top jogos",
@@ -56,9 +61,9 @@ export const ptBR = {
   },
   nextSteps: { title: "Explore também", yes: "Sim", no: "Não" },
   sql: {
-    clickToAsk: "Clique em um item para pedir detalhes ao agente",
-    drillPrompt: (title: string, column: string, value: string) =>
-      `Detalhe "${value}" (${column}) do resultado "${title}": quais jogos estão por trás desse número?`,
+    clickToDrill:
+      "Clique em um item para ver os jogos (direto no ClickHouse, sem IA)",
+    radarHint: "Cada eixo vai de 0 a 100% do maior valor daquela medida",
     viaMcp: "SQL via MCP",
     fixedOnAttempt: (n: number) => `corrigido na ${n}ª tentativa`,
     attemptFailed: (n: number) => `Tentativa ${n} falhou`,
@@ -111,40 +116,40 @@ export const ptBR = {
   },
   suggestions: [
     {
-      title: "Conquistas x tempo de jogo",
-      label: "jogos com mais conquistas prendem mais?",
+      title: "Raio-x de RPG",
+      label: "painel com 3 gráficos",
       prompt:
-        "Jogos com mais conquistas prendem mais o jogador? Correlacione número de conquistas com tempo médio de jogo",
+        "Monte um painel sobre RPG: lançamentos por ano empilhados pelas 4 tags mais comuns, top 10 jogos por receita estimada e preço x avaliação em bolhas pelo número de donos",
     },
     {
       title: "Tags que combinam",
       label: "o que vem junto com roguelike?",
       prompt:
-        "Quais tags mais aparecem junto com roguelike? E qual dessas combinações tem a maior receita estimada?",
+        "Quais tags mais combinam com roguelike? Mostre quantos jogos têm cada par em barras e a receita estimada em linha",
     },
     {
       title: "Veteranas x estreantes",
-      label: "publishers antigas fazem jogos melhores?",
+      label: "num gráfico de radar",
       prompt:
-        "Publishers veteranas (primeiro jogo antes de 2010) fazem jogos melhores que as estreantes? Compare avaliação ajustada e receita estimada média",
+        "Publishers veteranas (primeiro jogo antes de 2010) fazem jogos melhores que as estreantes? Compare avaliação ajustada, receita estimada, tempo de jogo e preço médios num radar",
     },
     {
-      title: "Publishers mais rentáveis",
-      label: "com 10+ jogos",
+      title: "Mapa de calor",
+      label: "avaliação por gênero e ano",
       prompt:
-        "Quais publishers com pelo menos 10 jogos têm a maior receita estimada média por jogo?",
+        "Mapa de calor da avaliação ajustada média por gênero e ano de lançamento, de 2015 a 2024, para os 8 gêneros com mais jogos",
     },
     {
       title: "Melhor mês",
       label: "para lançar um indie",
       prompt:
-        "Qual o melhor mês para lançar um jogo indie? Compare número de lançamentos e avaliação ajustada média por mês",
+        "Qual o melhor mês para lançar um jogo indie? Mostre lançamentos em barras e avaliação ajustada média em linha, por mês",
     },
     {
-      title: "Painel completo",
-      label: "de RPG em 3 gráficos",
+      title: "Campeão de receita",
+      label: "ficha + treemap de tags",
       prompt:
-        "Monte um painel sobre RPG com 3 gráficos: lançamentos por ano, top 10 jogos por receita estimada e preço x avaliação",
+        "Qual jogo indie teve a maior receita estimada? Mostre a ficha dele e um treemap das 12 tags com mais receita estimada entre os indies",
     },
   ],
 };

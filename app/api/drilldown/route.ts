@@ -1,5 +1,5 @@
 import { drilldownRequest } from "../../../lib/drilldown/schema.ts";
-import { getGame, searchGames } from "../../../lib/queries/games.ts";
+import { findGame, getGame, searchGames } from "../../../lib/queries/games.ts";
 import { isAllowedRequestContext } from "../request-context.ts";
 
 export const runtime = "nodejs";
@@ -20,14 +20,18 @@ export async function POST(req: Request) {
     return Response.json({ error: parsed.error.message }, { status: 400 });
 
   const input = parsed.data;
+  const signal = req.signal;
+  if (input.kind === "games") {
+    const result = await searchGames({
+      filters: input.filters,
+      sortBy: "reviews",
+      signal,
+    });
+    return Response.json({ kind: "games", ...result });
+  }
   const result =
     input.kind === "game"
-      ? await getGame({ appId: input.appId, signal: req.signal })
-      : await searchGames({
-          filters: input.filters,
-          sortBy: "reviews",
-          signal: req.signal,
-        });
-
-  return Response.json({ kind: input.kind, ...result });
+      ? await getGame({ appId: input.appId, signal })
+      : await findGame({ name: input.name, filters: input.filters, signal });
+  return Response.json({ kind: "game", ...result });
 }

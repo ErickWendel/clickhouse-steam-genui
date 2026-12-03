@@ -23,6 +23,7 @@ import { DrilldownPanel } from "../drilldown/drilldown-panel";
 import { useDrilldown } from "../drilldown/use-drilldown";
 import { chartColor, shortLabel } from "../format";
 import { ToolCard } from "../tool-card";
+import { TreemapChart } from "./treemap";
 import type { Filters, RankOutput } from "../types";
 
 type Row = RankOutput["rows"][number];
@@ -75,84 +76,91 @@ export const RankChart = ({ output }: { output: RankOutput }) => {
       sql={output.sql}
       params={output.params}
     >
-      <ChartContainer config={config} className="aspect-auto h-80 w-full">
-        {output.variant === "pie" ? (
-          <PieChart>
-            <ChartTooltip content={<ChartTooltipContent nameKey="label" />} />
-            <Pie
+      {output.variant === "treemap" ? (
+        <TreemapChart
+          data={rows.map((row) => ({ name: row.label, value: row.value }))}
+          onSelect={(name) => onSelect(rows.find((row) => row.label === name))}
+        />
+      ) : (
+        <ChartContainer config={config} className="aspect-auto h-80 w-full">
+          {output.variant === "pie" ? (
+            <PieChart>
+              <ChartTooltip content={<ChartTooltipContent nameKey="label" />} />
+              <Pie
+                data={rows}
+                dataKey="value"
+                nameKey="label"
+                innerRadius={60}
+                className="cursor-pointer"
+                onClick={(entry) => onSelect(entry.payload as Row)}
+              >
+                {rows.map((row) => (
+                  <Cell key={row.label} fill={row.fill} />
+                ))}
+              </Pie>
+              <ChartLegend content={<ChartLegendContent nameKey="label" />} />
+            </PieChart>
+          ) : (
+            // vertical bars: clicking anywhere in the column selects the item.
+            // horizontal bars: Recharts doesn't report the item on chart click,
+            // so the click goes on the bar itself (<Bar> onClick)
+            <BarChart
               data={rows}
-              dataKey="value"
-              nameKey="label"
-              innerRadius={60}
+              layout={isHorizontal ? "vertical" : "horizontal"}
               className="cursor-pointer"
-              onClick={(entry) => onSelect(entry.payload as Row)}
-            >
-              {rows.map((row) => (
-                <Cell key={row.label} fill={row.fill} />
-              ))}
-            </Pie>
-            <ChartLegend content={<ChartLegendContent nameKey="label" />} />
-          </PieChart>
-        ) : (
-          // vertical bars: clicking anywhere in the column selects the item.
-          // horizontal bars: Recharts doesn't report the item on chart click,
-          // so the click goes on the bar itself (<Bar> onClick)
-          <BarChart
-            data={rows}
-            layout={isHorizontal ? "vertical" : "horizontal"}
-            className="cursor-pointer"
-            onClick={
-              isHorizontal
-                ? undefined
-                : (state) => onSelect(rows[Number(state?.activeTooltipIndex)])
-            }
-          >
-            <CartesianGrid
-              vertical={output.variant === "horizontal-bar"}
-              horizontal={output.variant !== "horizontal-bar"}
-            />
-            {output.variant === "horizontal-bar" ? (
-              <>
-                <XAxis type="number" tickFormatter={fmt.compact} />
-                <YAxis
-                  type="category"
-                  dataKey="label"
-                  width={150}
-                  tickLine={false}
-                  tickFormatter={shortLabel}
-                />
-              </>
-            ) : (
-              <>
-                <XAxis
-                  dataKey="label"
-                  tickLine={false}
-                  interval={0}
-                  angle={-30}
-                  textAnchor="end"
-                  height={80}
-                  tickFormatter={shortLabel}
-                />
-                <YAxis tickFormatter={fmt.compact} />
-              </>
-            )}
-            <ChartTooltip content={<ChartTooltipContent />} />
-            <Bar
-              dataKey="value"
-              radius={4}
               onClick={
                 isHorizontal
-                  ? (entry) => onSelect(entry.payload as Row)
-                  : undefined
+                  ? undefined
+                  : (state) => onSelect(rows[Number(state?.activeTooltipIndex)])
               }
-            />
-          </BarChart>
-        )}
-      </ChartContainer>
+            >
+              <CartesianGrid
+                vertical={output.variant === "horizontal-bar"}
+                horizontal={output.variant !== "horizontal-bar"}
+              />
+              {output.variant === "horizontal-bar" ? (
+                <>
+                  <XAxis type="number" tickFormatter={fmt.compact} />
+                  <YAxis
+                    type="category"
+                    dataKey="label"
+                    width={150}
+                    tickLine={false}
+                    tickFormatter={shortLabel}
+                  />
+                </>
+              ) : (
+                <>
+                  <XAxis
+                    dataKey="label"
+                    tickLine={false}
+                    interval={0}
+                    angle={-30}
+                    textAnchor="end"
+                    height={80}
+                    tickFormatter={shortLabel}
+                  />
+                  <YAxis tickFormatter={fmt.compact} />
+                </>
+              )}
+              <ChartTooltip content={<ChartTooltipContent />} />
+              <Bar
+                dataKey="value"
+                radius={4}
+                onClick={
+                  isHorizontal
+                    ? (entry) => onSelect(entry.payload as Row)
+                    : undefined
+                }
+              />
+            </BarChart>
+          )}
+        </ChartContainer>
+      )}
       <p className="text-muted-foreground mt-1 text-xs">
         {output.dimension === "game"
           ? t.card.clickBarGame
-          : output.variant === "pie"
+          : output.variant === "pie" || output.variant === "treemap"
             ? t.card.clickSlice
             : t.card.clickBar}
       </p>

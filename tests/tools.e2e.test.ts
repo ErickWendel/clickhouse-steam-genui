@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 import { getAgentClient } from "../lib/clickhouse/client.ts";
+import type { RankOutput, TrendOutput } from "../lib/tools/outputs.ts";
 import {
   compareScatterInput,
   compareScatterTool,
@@ -39,27 +40,30 @@ describe("Generative UI tools (no LLM)", () => {
       assert.equal(parsed.success, false);
     });
 
-    it("rejects a pie with too many slices", () => {
-      const parsed = rankByInput.safeParse({
+    // presentation details are fixed, not rejected: a validation error used to reach the
+    // chat as a raw error dump and throw away a good answer
+    it("clamps a pie with too many slices instead of rejecting it", async () => {
+      const input = rankByInput.parse({
         title: "x",
         dimension: "genre",
         metric: "games",
         variant: "pie",
         limit: 20,
       });
-      assert.equal(parsed.success, false);
-      assert.match(parsed.error!.issues[0].message, /pie/i);
+      const output = await run<RankOutput>(rankByTool, input);
+      assert.equal(output.variant, "pie");
+      assert.ok(output.rows.length <= 6);
     });
 
-    it("rejects stacked-area without seriesBy and scatter with equal axes", () => {
-      assert.equal(
-        trendOverTimeInput.safeParse({
-          title: "x",
-          metric: "games",
-          variant: "stacked-area",
-        }).success,
-        false,
-      );
+    it("draws stacked-area without seriesBy as area; still rejects a scatter with equal axes", async () => {
+      const input = trendOverTimeInput.parse({
+        title: "x",
+        metric: "games",
+        variant: "stacked-area",
+        filters: { yearFrom: 2020 },
+      });
+      const output = await run<TrendOutput>(trendOverTimeTool, input);
+      assert.equal(output.variant, "area");
       assert.equal(
         compareScatterInput.safeParse({ title: "x", x: "price", y: "price" })
           .success,

@@ -114,8 +114,9 @@ Each tool is an AI SDK `tool()` with a zod input (closed enums, clear `.describe
 - `search_games`: filtered game grid; the model gets only 5 games
 - `show_game`: one game, by name or as the #1 of a criterion ("which game made the most revenue?")
 - `describe_schema`: tables, columns, comments, JOIN keys and ClickHouse SQL rules; required before the first `run_query`
-- `run_query`: wraps the MCP `run_query`, accepts a single `SELECT` (JOIN allowed) plus a `chart` hint (x column, y columns, chart type). SQL errors go back to the model to fix, with a per-message failure counter capped at `maxSqlFailures`
+- `run_query`: wraps the MCP `run_query`, accepts a single `SELECT` (JOIN allowed) plus a `chart` hint: type (bar, horizontal-bar, stacked-bar, line, area, stacked-area, combo, pie, treemap, scatter, bubble, heatmap, radar, kpi, table), x, y columns, optional series/size, and `drilldown` (what x is + the query's WHERE as filters). SQL errors go back to the model to fix, with a per-message failure counter capped at `maxSqlFailures`; unknown-column errors come back with the real column list
 - `suggest_next_steps`: 2–3 follow-up buttons (label up to 6 words + full prompt, in the answer language) and an optional yes/no question with its `yesPrompt`; always called last
+- **Presentation hints never fail a call.** Invalid chart types and drill-down hints fall back with zod `.catch()`, limits are clamped, too many pie slices are trimmed. Only real errors (an unknown metric) reject an input, with a message that tells the model what to call instead
 - `lib/tools/index.ts` builds the tool set per request (fresh failure counter, a single reused MCP process with a minimal env: only host, port, agent user and password).
 - **Check:** tool e2e tests call `execute` and `toModelOutput` directly and assert the UI gets full rows while the model gets the summary; `next-steps` unit test.
 
@@ -124,13 +125,15 @@ Each tool is an AI SDK `tool()` with a zod input (closed enums, clear `.describe
 - `prompts/v1/system.ts`: a JSON system prompt with role, response language (from the selected locale), current date, database context, tasks (always answer with a visualization; broad requests like "x-ray" or "overview" call several tools in one answer; comment highlights in 1–3 sentences without repeating the table) and a per-tool "when to use" guide.
 - `/api/chat`: `streamText` with the OpenRouter fallback model list, tools, temperature 0, `stopWhen: [stepCountIs(maxSteps), finishedWithSuggestions]` (stop once the model has commented and suggested next steps), `abortSignal: req.signal`, and the locale sent by the client. Reject cross-origin requests. Node runtime (the MCP needs to spawn a process).
 - `components/tools/toolkit.tsx`: register a component under the **same name as each tool**. Each render shows a collapsible "Used tool: rank_by" block with its arguments, then the result, handling running, error and cancelled states. Unregistered tools fall back to raw JSON.
-- Components: `RankChart`, `TrendChart`, `ScatterChart` (shadcn charts), `GameSearch`/`GameGrid`, `GameShowcase`/`GameDetail`, `SqlResult` with an auto `SqlChart` and collapsible SQL attempts, `NextSteps`, and a `StatsFooter` with the real ClickHouse numbers.
+- Components: `RankChart` (bars, pie, treemap), `TrendChart`, `ScatterChart` (shadcn charts), `GameSearch`/`GameGrid`, `GameShowcase`/`GameDetail`, `SqlResult` with collapsible SQL attempts, `NextSteps`, and a `StatsFooter` with the real ClickHouse numbers.
+- `SqlChart` draws all 15 types (one `ComposedChart` for the cartesian ones, plus pie, treemap, scatter/bubble, a CSS-grid heatmap, radar and KPI cards). Pure logic in a testable module: degrade to the closest drawable type, put measures on very different scales on a second axis, pivot long-format series.
 - **Check:** `npm run dev`, ask each demo question from the README, see the right component for each tool.
 
 ### Phase 6: Drill-down without the LLM
 
-- `/api/drilldown`: a zod-validated body (source chart + clicked value + current filters) mapped to the same `lib/queries` functions, returning rows and stats. No LLM.
-- A `useDrilldown` hook and a `DrilldownPanel` under the chart, with breadcrumbs for nested clicks (genre → top games → game card).
+- `/api/drilldown`: a zod-validated body (`games` with filters, `game` by app id, `gameByName`) mapped to the same `lib/queries` functions, returning rows and stats. No LLM.
+- A `useDrilldown` hook and a `DrilldownPanel` under every chart, free-SQL ones included: a click maps the item to filters (from `chart.drilldown`, an `app_id` column, or the column name in en/pt/es) and never sends a prompt. The panel has an explicit "Ask the agent" button as the exception.
+- Thread context: each opened drill-down (label, filters, top games, message id) goes to a small zustand store and travels with the next chat request; the server keeps only entries from messages in that thread and adds them to the system prompt as `recent_clicks`.
 - **Check:** drill-down e2e tests; clicking in the UI answers in milliseconds.
 
 ### Phase 7: Voice, cancel, i18n, theme
@@ -144,6 +147,7 @@ Each tool is an AI SDK `tool()` with a zod input (closed enums, clear `.describe
 ### Phase 8: Model eval and docs
 
 - `scripts/eval-tools.ts`: send a fixed set of questions to each free model and score whether it picked the expected tool; use it to order `config.llm.models`.
+- `scripts/qa-agent.ts`: run whole conversations (the default suggestions and multi-turn follow-ups, including one with click context) through the same loop as `/api/chat`, and report tools, chart types, invalid inputs and SQL failures. The default suggestions should each show off a different feature and all pass.
 - README (what it is, stack, how it works, demo script) and NOTES.md (step-by-step setup and troubleshooting).
 - **Check:** `npm test`, `npm run typecheck`, `npm run lint`, `npm run build` all green.
 

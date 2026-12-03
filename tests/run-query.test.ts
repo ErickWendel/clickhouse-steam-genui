@@ -36,16 +36,16 @@ const run = (tool: ReturnType<typeof createRunQueryTool>, query: string) =>
   ) as Promise<RunQueryOutput>;
 
 describe("run_query: SQL via MCP with a chart picked by the model (no LLM)", () => {
-  it("requires title and a chart with a valid type", () => {
+  it("requires title and a chart; an unknown chart type falls back to a table", () => {
     assert.equal(runQueryInput.safeParse({ query: "SELECT 1" }).success, false);
-    assert.equal(
-      runQueryInput.safeParse({
-        title: "t",
-        query: "SELECT 1",
-        chart: { type: "donut", x: "a", y: ["b"] },
-      }).success,
-      false,
-    );
+    // a bad presentation hint must not throw away a good query
+    const parsed = runQueryInput.safeParse({
+      title: "t",
+      query: "SELECT 1",
+      chart: { type: "donut", x: "a", y: ["b"] },
+    });
+    assert.equal(parsed.success, true);
+    assert.equal(parsed.data?.chart.type, "table");
     assert.equal(
       runQueryInput.safeParse({ title: "t", query: "SELECT 1", chart }).success,
       true,

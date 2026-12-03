@@ -14,6 +14,7 @@ import { Thread } from "@/components/assistant-ui/elements/thread.aui";
 import { ThreadListSidebar } from "@/components/assistant-ui/elements/threadlist-sidebar.aui";
 import { DictationControls } from "@/components/assistant-ui/dictation-controls";
 import { LanguageSelect } from "@/components/i18n/language-select";
+import { useUiContext } from "@/components/tools/drilldown/ui-context";
 import { useI18n } from "@/components/i18n/locale-provider";
 import { toolkit } from "@/components/tools/toolkit";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -61,7 +62,11 @@ export const Assistant = () => {
     () =>
       new AssistantChatTransport({
         api: "/api/chat",
-        body: () => ({ locale: localeRef.current }),
+        // the clicks (drill-downs) travel with the next message: follow-ups know what is on screen
+        body: () => ({
+          locale: localeRef.current,
+          uiContext: useUiContext.getState().entries,
+        }),
       }),
     [localeRef],
   );

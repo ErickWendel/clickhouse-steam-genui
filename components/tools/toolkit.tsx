@@ -47,6 +47,12 @@ const render = <T,>(Component: ComponentType<{ output: T }>, key: ToolKey) =>
     isError,
   }: ToolCallMessagePartProps<Record<string, unknown>, T>) {
     const { t } = useI18n();
+    // invalid tool input (zod): the SDK sends the error back to the model, which retries.
+    // The user gets a short note instead of the raw validation dump
+    const friendly = (message: string) =>
+      message.startsWith("Invalid input for tool")
+        ? t.tool.invalidInput
+        : message;
     const body = (() => {
       if (status.type === "running")
         return <ToolLoading label={t.tool.loading[key]} />;
@@ -56,13 +62,20 @@ const render = <T,>(Component: ComponentType<{ output: T }>, key: ToolKey) =>
             message={
               status.reason === "cancelled"
                 ? t.tool.cancelledShort
-                : errorMessage(status.error ?? t.tool.unfinished, t.tool.failed)
+                : friendly(
+                    errorMessage(
+                      status.error ?? t.tool.unfinished,
+                      t.tool.failed,
+                    ),
+                  )
             }
           />
         );
       }
       if (isError || result === undefined)
-        return <ToolError message={errorMessage(result, t.tool.failed)} />;
+        return (
+          <ToolError message={friendly(errorMessage(result, t.tool.failed))} />
+        );
       return <Component output={result} />;
     })();
 

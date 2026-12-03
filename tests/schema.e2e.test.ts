@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 import { getAgentClient } from "../lib/clickhouse/client.ts";
 import { describeSchema as describeSchemaFn } from "../lib/queries/schema.ts";
+import type { Tool } from "ai";
 import { describeSchemaTool } from "../lib/tools/describe-schema.ts";
+import {
+  createRunQueryTool,
+  type RunQueryOutput,
+} from "../lib/tools/run-query.ts";
 
 type Rows = Record<string, unknown>[];
 
@@ -119,5 +124,39 @@ describe("Relational schema and agent JOINs (e2e)", () => {
       (row.self_published as number) >= 1,
       "Terraria is self-published",
     );
+  });
+
+  it("an unknown column in the model's SQL comes back with the real column names", async () => {
+    // fake MCP answering like ClickHouse does for a guessed column
+    const mcp = {
+      execute: async () => ({
+        isError: true,
+        content: [
+          {
+            type: "text",
+            text: "Code: 47. DB::Exception: Unknown expression or function identifier `adjusted_rating`. (UNKNOWN_IDENTIFIER)",
+          },
+        ],
+      }),
+    } as unknown as Tool;
+    const tool = createRunQueryTool(mcp);
+    const output = (await tool.execute!(
+      {
+        title: "x",
+        query: "SELECT avg(adjusted_rating) FROM games",
+        chart: { type: "table", x: "a", y: ["b"] },
+      },
+      { toolCallId: "t", messages: [] } as never,
+    )) as RunQueryOutput;
+
+    assert.equal(output.ok, false);
+    assert.ok(!output.ok && output.hint?.includes("games("));
+    assert.ok(!output.ok && output.hint?.includes("score"));
+    const forModel = tool.toModelOutput!({
+      toolCallId: "t",
+      input: {} as never,
+      output,
+    }) as { value: string };
+    assert.match(forModel.value, /only these names/);
   });
 });
