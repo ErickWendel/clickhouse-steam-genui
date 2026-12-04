@@ -34,7 +34,6 @@ Everything you need to run Steam Analyst on your machine, from zero accounts to 
   - provider and region: any; pick the one closest to you for lower latency
   - tier: the smallest/development option is plenty for ~140k games
 - **Save the `default` user password** shown right after creating the service. It is shown only once (you can reset it later under **Settings** → **Reset password**)
-- Allow your IP: when asked about network access, choose **Allow access from anywhere** for a demo, or add your current IP. You can change it later under **Settings** → **Networking**
 - Get the URL: click **Connect** → choose **HTTPS** → copy the host with the port, e.g. `https://abc123.us-east-1.aws.clickhouse.cloud:8443`
 
 ## 4. Get an OpenRouter key
@@ -109,7 +108,7 @@ The goal: answer most questions in milliseconds from ready-made queries, **and**
 - **First request or test times out (`Timeout error`).** Trial and development services idle after a while and take ~30 s to wake up. Run it again
 - **`db:setup` fails with a password error.** `CLICKHOUSE_AGENT_PASSWORD` does not meet the strength rule above; [`lib/env.ts`](./lib/env.ts) should catch it before ClickHouse does
 - **`Authentication failed` in the app.** You changed `CLICKHOUSE_AGENT_PASSWORD` after running `db:setup`. Run `npm run db:setup` again to update the user
-- **Connection refused / host not reachable.** Your IP is not allowed under **Settings** → **Networking** in ClickHouse Cloud, or the URL is missing `https://` or `:8443`
+- **Connection refused / host not reachable.** The URL is missing `https://` or `:8443`, or the service no longer exists in ClickHouse Cloud
 - **`uvx: command not found`.** Install uv (step 1) and open a new terminal so it is on your `PATH`
 - **First SQL question is slow.** On the first run, `uvx` downloads `mcp-clickhouse`. Later runs reuse the cache
 - **`429` / rate limit from OpenRouter.** Free models are shared. Wait a minute, or reorder the models in [`config.ts`](./config.ts)
