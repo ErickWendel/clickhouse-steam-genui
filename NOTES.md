@@ -72,7 +72,8 @@ Everything you need to run Steam Analyst on your machine, from zero accounts to 
   - streams `data/games.json` in batches into `steam.games_raw` (constant memory, the file is never fully loaded)
   - then runs the ELT inside ClickHouse: `db/002_transform.sql` builds the clean `games` table and `db/004_relations.sql` builds `game_tags`, `game_packages`, `companies`, `companies_dict` and `tag_pairs`
   - prints the row count and size of each table at the end
-- Takes a few minutes, mostly upload time. Running it again rebuilds everything from scratch
+- Takes a few minutes, mostly upload time. Keep it running until it prints the table summary and `✅ Ingest finished`: the tables the app needs are built only after the upload, so an interrupted run (Ctrl+C, a closed terminal, a tool with a 2-minute timeout) leaves just `games_raw` behind
+- Running it again starts over and rebuilds everything from scratch
 
 ### Why the data is modeled this way
 
@@ -93,6 +94,7 @@ The goal: answer most questions in milliseconds from ready-made queries, **and**
 ## 8. Check that everything works
 
 - `npm test`: data layer, guardrails, schema/JOINs, tools and drill-down against your Cloud service. No LLM involved, so it is fast and free
+  - it first checks that the database is ready (`npm run check-db`): if `db:setup` or `ingest` did not finish, you get one message saying which step to run, instead of dozens of `Unknown table` failures
 - Optional: `npm run eval` sends real questions to each free model and checks which tool it picks. Use it to reorder `config.llm.models` in `config.ts`
 - Optional: `npm run qa` runs whole conversations (the default suggestions and multi-turn follow-ups) through the same agent loop as the app, and reports the tools and charts used, invalid tool inputs and SQL failures
 

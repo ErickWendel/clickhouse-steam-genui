@@ -72,7 +72,8 @@ Tudo o que você precisa para rodar o Steam Analyst na sua máquina, de nenhuma 
   - envia o `data/games.json` em streaming, em lotes, para `steam.games_raw` (memória constante, o arquivo nunca é carregado inteiro)
   - depois roda o ELT dentro do ClickHouse: `db/002_transform.sql` monta a tabela limpa `games` e `db/004_relations.sql` monta `game_tags`, `game_packages`, `companies`, `companies_dict` e `tag_pairs`
   - mostra no final a quantidade de linhas e o tamanho de cada tabela
-- Leva alguns minutos, a maior parte em upload. Rodar de novo reconstrói tudo do zero
+- Leva alguns minutos, a maior parte em upload. Deixe rodando até aparecer o resumo das tabelas e `✅ Ingest finished`: as tabelas que o app usa só são criadas depois do upload, então uma execução interrompida (Ctrl+C, terminal fechado, uma ferramenta com timeout de 2 minutos) deixa só a `games_raw`
+- Rodar de novo começa do zero e reconstrói tudo
 
 ### Por que os dados foram modelados assim
 
@@ -93,6 +94,7 @@ O objetivo: responder a maioria das perguntas em milissegundos com queries pront
 ## 8. Confira se está tudo funcionando
 
 - `npm test`: camada de dados, guardrails, schema/JOINs, tools e drill-down contra o seu serviço no Cloud. Sem LLM envolvido, então é rápido e de graça
+  - antes, ele confere se o banco está pronto (`npm run check-db`): se o `db:setup` ou o `ingest` não terminou, você recebe uma única mensagem dizendo qual passo rodar, em vez de dezenas de falhas `Unknown table`
 - Opcional: `npm run eval` manda perguntas reais para cada modelo gratuito e confere qual tool ele escolhe. Use para reordenar `config.llm.models` no `config.ts`
 - Opcional: `npm run qa` roda conversas inteiras (as sugestões iniciais e follow-ups de vários turnos) pelo mesmo loop de agente do app e reporta as tools e gráficos usados, inputs inválidos de tool e falhas de SQL
 
