@@ -11,9 +11,21 @@ import { printTableStats } from "./lib/table-stats.ts";
 const { jsonPath, batchSize } = config.dataset;
 if (!existsSync(jsonPath)) {
   throw new Error(
-    `${jsonPath} not found. Download it from https://www.kaggle.com/datasets/fronkongames/steam-games-dataset and extract it into data/`,
+    `${jsonPath} not found. Download it from https://www.kaggle.com/datasets/fronkongames/steam-games-dataset and put games.json in the data/ folder`,
   );
 }
+
+// The tables the app needs are built only AFTER the upload: an interrupted run leaves just
+// games_raw behind. Say so up front, and again if it gets interrupted.
+console.log(
+  '⏳ Takes a few minutes (upload, then the ELT in SQL). Keep it running until "Ingest finished".',
+);
+process.once("SIGINT", () => {
+  console.log(
+    "\n⚠️  Interrupted: only part of the data is in games_raw and the other tables were not built. Run npm run ingest again.",
+  );
+  process.exit(130);
+});
 
 const client = createAdminClient();
 await client.command({ query: "TRUNCATE TABLE IF EXISTS steam.games_raw" });
@@ -72,3 +84,4 @@ await runSqlFile(client, "db/004_relations.sql");
 
 await printTableStats(client);
 await client.close();
+console.log("✅ Ingest finished. Next step: npm test");
