@@ -34,7 +34,6 @@ Tudo o que você precisa para rodar o Steam Analyst na sua máquina, de nenhuma 
   - provedor e região: qualquer um; escolha o mais próximo de você para ter menos latência
   - tier: a opção menor/de desenvolvimento sobra para ~140 mil jogos
 - **Salve a senha do usuário `default`** que aparece logo depois de criar o serviço. Ela é mostrada uma vez só (dá para resetar depois em **Settings** → **Reset password**)
-- Libere seu IP: quando perguntar sobre acesso de rede, escolha **Allow access from anywhere** para uma demo, ou adicione seu IP atual. Dá para mudar depois em **Settings** → **Networking**
 - Pegue a URL: clique em **Connect** → escolha **HTTPS** → copie o host com a porta, ex: `https://abc123.us-east-1.aws.clickhouse.cloud:8443`
 
 ## 4. Pegue uma chave do OpenRouter
@@ -109,7 +108,7 @@ O objetivo: responder a maioria das perguntas em milissegundos com queries pront
 - **A primeira requisição ou teste dá timeout (`Timeout error`).** Serviços de trial e de desenvolvimento hibernam depois de um tempo e levam ~30 s para acordar. Rode de novo
 - **O `db:setup` falha com erro de senha.** O `CLICKHOUSE_AGENT_PASSWORD` não atende à regra de força acima; o [`lib/env.ts`](./lib/env.ts) deve pegar isso antes do ClickHouse
 - **`Authentication failed` no app.** Você mudou o `CLICKHOUSE_AGENT_PASSWORD` depois de rodar o `db:setup`. Rode `npm run db:setup` de novo para atualizar o usuário
-- **Conexão recusada / host inacessível.** Seu IP não está liberado em **Settings** → **Networking** no ClickHouse Cloud, ou falta `https://` ou `:8443` na URL
+- **Conexão recusada / host inacessível.** Falta `https://` ou `:8443` na URL, ou o serviço não existe mais no ClickHouse Cloud
 - **`uvx: command not found`.** Instale o uv (passo 1) e abra um terminal novo para ele entrar no seu `PATH`
 - **A primeira pergunta com SQL é lenta.** Na primeira execução, o `uvx` baixa o `mcp-clickhouse`. As próximas reaproveitam o cache
 - **`429` / rate limit do OpenRouter.** Os modelos gratuitos são compartilhados. Espere um minuto ou reordene os modelos no [`config.ts`](./config.ts)
