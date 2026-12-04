@@ -51,6 +51,11 @@ Tudo o que você precisa para rodar o Steam Analyst na sua máquina, de nenhuma 
   - `CLICKHOUSE_ADMIN_USER`: `default` (só os scripts de setup usam)
   - `CLICKHOUSE_ADMIN_PASSWORD`: a senha do `default` do passo 3
   - `CLICKHOUSE_AGENT_PASSWORD`: invente uma senha nova para o usuário somente leitura `steam_agent`, que o app e o servidor MCP usam. O ClickHouse Cloud exige **12+ caracteres com maiúscula, minúscula, número e símbolo**
+    - para gerar uma (144 bits aleatórios, mais um sufixo que garante todos os tipos de caractere):
+
+      ```bash
+      node -e "console.log(require('node:crypto').randomBytes(18).toString('base64url') + 'Aa1!')"
+      ```
 - O `lib/env.ts` valida o arquivo inteiro na primeira vez que um segredo é lido. Se faltar algo ou estiver errado, você recebe um único erro listando todos os problemas, em vez de uma falha enigmática mais tarde
 
 ## 6. Crie o banco
