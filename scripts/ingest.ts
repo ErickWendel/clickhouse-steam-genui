@@ -11,7 +11,7 @@ import { printTableStats } from "./lib/table-stats.ts";
 const { jsonPath, batchSize } = config.dataset;
 if (!existsSync(jsonPath)) {
   throw new Error(
-    `${jsonPath} not found. Download it from https://www.kaggle.com/datasets/fronkongames/steam-games-dataset and extract it into data/`,
+    `${jsonPath} not found. Download it from https://www.kaggle.com/datasets/fronkongames/steam-games-dataset and put games.json in the data/ folder`,
   );
 }
 
