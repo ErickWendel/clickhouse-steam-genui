@@ -13,7 +13,8 @@ Tudo o que você precisa para rodar o Steam Analyst na sua máquina, de nenhuma 
   - macOS/Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
   - Windows e outras opções: [docs.astral.sh/uv](https://docs.astral.sh/uv/getting-started/installation/)
   - confira com `uvx --version`
-- **Dependências:** `npm install`
+- **Dependências:** `npm ci`
+  - instala as versões exatas do `package-lock.json` e nunca o reescreve, então você recebe os mesmos pacotes com que o projeto foi testado (o `npm install` pode resolver versões mais novas; use só para adicionar ou atualizar um pacote)
 
 ## 2. Baixe o dataset da Steam (Kaggle)
 
